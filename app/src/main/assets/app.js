@@ -35,6 +35,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function read(key, def) { try { return JSON.parse(N.load(key)) || def; } catch { return def; } }
 let cfg = read('cfg', null) || L.newConfig();
 let st = read('state', { entity: '', items: [], queue: [], synced: 0 });
+let sig = read('sig', {}), walk = read('walk', null), prefs = read('prefs', { locate: false });
+let radio = null, votes = [], here = null;
 let view = 'list', busy = false, again = false, error = '', editDept = null;
 const keep = (k, v) => { if (!N.save(k, JSON.stringify(v))) toast('Speichern hat nicht geklappt.'); };
 const saveCfg = () => keep('cfg', cfg), saveState = () => keep('state', st);
@@ -83,10 +85,12 @@ async function flush() {
     st.queue.splice(st.queue.indexOf(q), 1); saveState();
   }
 }
+// Nur die Liste neu zeichnen: In den Formularen ginge sonst Getipptes verloren.
+const refresh = () => { if (view === 'list') render(); };
 async function sync(full) {
   if (!account().ready || !st.entity) return;
   if (busy) { again = true; return; }
-  busy = true; render();
+  busy = true; refresh();
   try {
     await flush();
     if (full) {
@@ -95,10 +99,10 @@ async function sync(full) {
     }
     st.items = await fetchItems(); st.synced = Date.now(); error = ''; saveState();
   } catch (e) { error = e instanceof HaError ? e.message : 'Der Abgleich ist fehlgeschlagen.'; }
-  busy = false; render();
+  busy = false; refresh();
   if (again) { again = false; sync(false); }
 }
-window.onAppResume = () => sync(true);
+window.onAppResume = () => { listen(); sync(true); };
 setInterval(() => { if (!document.hidden && view === 'list') sync(false); }, 60000);
 
 /* ---------- Aktionen ---------- */
@@ -119,10 +123,12 @@ function addItem(name) {
 
 /* ---------- Ansichten ---------- */
 const placeText = p => [p.field.name, p.height, p.note].filter(Boolean).join(', ');
-function go(v) { view = v; closeSheet(); render(); scrollTo(0, 0); }
+function go(v) { view = v; closeSheet(); render(); scrollTo(0, 0); listen(); }
 window.onBack = () => {
   if (!$('sheet').hidden) { closeSheet(); return true; }
   if (view === 'shelf') { go('route'); return true; }
+  if (view === 'walk' && walk && walk.field) { walk.field = null; saveWalk(); go('walk'); return true; }
+  if (view === 'walk') { go('route'); return true; }
   if (view !== 'list') { go('list'); return true; }
   return false;
 };
@@ -132,7 +138,7 @@ function head(title, sub, bad, ...btns) {
 }
 function render() {
   const inp = $('newItem'), typed = inp ? inp.value : '', focus = inp && document.activeElement === inp;
-  ({ list: renderList, route: renderRoute, shelf: renderShelf, setup: renderSetup })[view]();
+  ({ list: renderList, route: renderRoute, shelf: renderShelf, walk: renderWalk, setup: renderSetup })[view]();
   if ($('newItem')) { $('newItem').value = typed; if (focus) $('newItem').focus(); }
 }
 function renderList() {
@@ -144,10 +150,15 @@ function renderList() {
   const out = [];
   if (!ready) out.push(h('div', { className: 'empty' }, h('p', {}, 'Verbinde die App zuerst mit Home Assistant.'), h('button', { className: 'btn', onclick: () => go('setup') }, 'Verbinden')));
   else if (!open.length) out.push(h('div', { className: 'empty' }, done.length ? 'Alles im Wagen.' : 'Die Liste ist leer.'));
+  if (ready && open.length && here && !L.route(open, cfg).some(g => g.dept && g.dept.id === here.dept)) {
+    const d = cfg.depts.find(x => x.id === here.dept);
+    if (d) out.push(h('p', { className: 'hint' }, `Du bist vermutlich bei „${d.name}“. Von dort brauchst du nichts mehr.`));
+  }
   let cool = false;
   for (const g of L.route(open, cfg)) {
     if (g.dept && g.dept.cool && !cool) { cool = true; out.push(h('div', { className: 'round' }, 'Kühlrunde: erst ganz zum Schluss holen')); }
-    out.push(h('h2', { className: g.dept && g.dept.cool ? 'cool' : '' }, g.dept ? g.dept.name : 'Noch keiner Abteilung zugeordnet'),
+    const at = here && g.dept && g.dept.id === here.dept;
+    out.push(h('h2', { className: g.dept && g.dept.cool ? 'cool' : '' }, g.dept ? g.dept.name : 'Noch keiner Abteilung zugeordnet', at && h('span', { className: 'here' }, 'Du bist vermutlich hier')),
       h('div', { className: 'card' }, g.items.map(i => row(i, g.dept))));
   }
   if (done.length) out.push(h('h2', {}, `Erledigt (${done.length})`), h('div', { className: 'card' }, done.map(i => row(i))));
@@ -200,7 +211,9 @@ function renderRoute() {
         iconBtn('up', `${d.name} nach vorne`, () => swap(-1), i === 0), iconBtn('down', `${d.name} nach hinten`, () => swap(1), i === ds.length - 1));
     }));
   };
-  $('main').replaceChildren(h('p', { className: 'hint' }, 'Bring die Abteilungen in die Reihenfolge, in der du daran vorbeikommst. Antippen öffnet die Regalfelder.'),
+  $('main').replaceChildren(
+    h('div', { className: 'btns', style: 'margin-top:4px' }, h('button', { className: 'btn', onclick: () => go('walk') }, walk ? 'Rundgang fortsetzen' : 'Rundgang starten')),
+    h('p', { className: 'hint' }, 'Beim Rundgang führt dich die App Schritt für Schritt durch den Markt. Von Hand geht es auch: Bring die Abteilungen in die Reihenfolge, in der du daran vorbeikommst. Antippen öffnet die Regalfelder.'),
     h('h2', {}, 'Erste Runde'), part(false), h('h2', { className: 'cool' }, 'Kühlrunde am Ende'), part(true),
     h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: () => {
       const name = { v: '' };
@@ -225,9 +238,7 @@ function renderShelf() {
       iconBtn('up', `${f.name} nach vorne`, () => step(f, -1), i === 0), iconBtn('down', `${f.name} nach hinten`, () => step(f, 1), i === fs.length - 1))))
       : h('p', { className: 'hint' }, 'Ein Feld ist eine Regaltür oder ein Regalabschnitt. Geh am Regal entlang und leg für jeden Abschnitt eins an.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: () => {
-      const used = new Set(fs.map(f => f.name)); let n = 1; while (used.has('Feld ' + n)) n++;
-      const f = { id: 'f' + uid(), dept: d.id, name: 'Feld ' + n, photo: false, stamp: 0, content: { oben: '', mitte: '', unten: '' } };
-      cfg.fields.push(f); saveCfg(); render(); fieldSheet(f);
+      const f = newField(d.id); render(); fieldSheet(f);
     } }, 'Feld hinzufügen')));
 }
 let photoFor = null;
@@ -242,7 +253,7 @@ function fieldSheet(f) {
       h('button', { className: 'btn del', onclick: () => confirmSheet(`${f.name} löschen?`, 'Auch das Foto und die dort gemerkten Fundorte gehen verloren.', 'Löschen', () => {
         N.deletePhoto(f.id); cfg.fields = cfg.fields.filter(x => x !== f);
         for (const i of Object.values(cfg.items)) if (i.field === f.id) { i.field = null; i.height = ''; i.note = ''; }
-        saveCfg(); closeSheet(); render();
+        delete sig[f.id]; keep('sig', sig); saveCfg(); closeSheet(); render();
       }) }, 'Löschen')));
 }
 $('pickPhoto').addEventListener('change', async e => {
@@ -266,8 +277,12 @@ function renderSetup() {
     h('p', { className: 'hint' }, 'Den Token erstellst du in Home Assistant in deinem Profil unter „Sicherheit“. Er wird verschlüsselt nur auf diesem Handy gespeichert.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', id: 'connect', onclick: connect }, 'Verbinden'), a.ready && h('button', { className: 'btn del', onclick: () => confirmSheet('Zugang entfernen?', 'Adresse und Token werden von diesem Handy gelöscht. Noch nicht übertragene Änderungen gehen verloren.', 'Entfernen', () => { N.clearAccount(); st = { entity: '', items: [], queue: [], synced: 0 }; found = null; error = ''; saveState(); closeSheet(); render(); }) }, 'Zugang entfernen')),
     ...(found || st.entity ? [h('label', { htmlFor: 'ent' }, 'Einkaufsliste'), h('select', { id: 'ent', onchange: e => pick(e.target.value) }, (found || [{ id: st.entity, name: st.entity }]).map(x => h('option', { value: x.id, selected: x.id === st.entity }, x.name)))] : []),
-    h('h2', {}, 'Laufweg und Regalkarte'), h('p', { className: 'hint' }, 'Die Datei enthält Laufweg, Regalfelder und gelernte Artikel. Fotos und Zugangsdaten sind nicht dabei.'),
-    h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: () => N.exportFile('regalkarte.json', JSON.stringify(cfg, null, 1)) }, 'Karte sichern'), h('button', { className: 'btn sec', onclick: () => { $('pickJson').value = ''; $('pickJson').click(); } }, 'Karte laden')));
+    h('h2', {}, 'Position im Markt (Versuch)'),
+    h('label', { className: 'switch' }, h('input', { type: 'checkbox', id: 'loc', checked: prefs.locate, onchange: e => { if (e.target.checked && !N.signalsAllowed()) { e.target.checked = false; wantLocate = true; N.askSignals(); } else setLocate(e.target.checked); } }), 'In der Liste zeigen, wo ich vermutlich bin'),
+    h('p', { className: 'hint' }, Object.keys(sig).length ? `Signale von ${Object.keys(sig).length} Stellen sind gemessen. Gesucht wird nur, solange die Liste offen ist.` : 'Dafür musst du beim Rundgang zuerst Signale messen.'),
+    Object.keys(sig).length ? h('button', { className: 'btn del', onclick: () => confirmSheet('Messwerte löschen?', 'Laufweg, Regalfelder und Fotos bleiben erhalten.', 'Löschen', () => { sig = {}; keep('sig', sig); setLocate(false); closeSheet(); render(); }) }, 'Messwerte löschen') : '',
+    h('h2', {}, 'Laufweg und Regalkarte'), h('p', { className: 'hint' }, 'Die Datei enthält Laufweg, Regalfelder, gelernte Artikel und gemessene Signale. Fotos und Zugangsdaten sind nicht dabei.'),
+    h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: () => N.exportFile('regalkarte.json', mapText()) }, 'Karte sichern'), h('button', { className: 'btn sec', onclick: () => { $('pickJson').value = ''; $('pickJson').click(); } }, 'Karte laden'), cfg.fields.some(f => f.photo) && h('button', { className: 'btn sec', onclick: shareMap }, 'Karte und Fotos teilen')));
 }
 function pick(id) { if (id === st.entity) return; st = { entity: id, items: [], queue: [], synced: 0 }; saveState(); sync(true); }
 async function connect() {
@@ -285,12 +300,13 @@ window.onExport = ok => toast(ok ? 'Karte gesichert.' : 'Die Karte konnte nicht 
 $('pickJson').addEventListener('change', async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
-    const c = L.checkConfig(JSON.parse(await file.text()));
+    const raw = JSON.parse(await file.text()), c = L.checkConfig(raw), s = L.checkSignals(raw.signals, c);
     confirmSheet('Karte laden?', `${c.depts.length} Abteilungen und ${c.fields.length} Regalfelder ersetzen deine jetzige Karte.`, 'Laden', () => {
       // Fotos liegen nur auf diesem Handy: behalten, wo das Feld gleich geblieben ist.
       for (const f of c.fields) { const o = cfg.fields.find(x => x.id === f.id); f.photo = !!(o && o.photo); f.stamp = o ? o.stamp : 0; }
       for (const o of cfg.fields) if (!c.fields.some(f => f.id === o.id)) N.deletePhoto(o.id);
-      cfg = c; saveCfg(); closeSheet(); render(); toast('Karte geladen.');
+      cfg = c; saveCfg(); walk = null; saveWalk();
+      sig = raw.signals ? s : L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Karte geladen.');
     });
   } catch (x) { toast(x instanceof SyntaxError ? 'Das ist keine Regalkarte.' : x.message); }
 });
@@ -307,4 +323,137 @@ function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
 function confirmSheet(title, text, yes, fn) { openSheet(h('h2', {}, title), h('p', {}, text), h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: fn }, yes), h('button', { className: 'btn sec', onclick: closeSheet }, 'Abbrechen'))); }
 
-render(); sync(true);
+/* ---------- Funksignale ---------- */
+let wantLocate = false, lastWifi = 0, lastBle = 0, placeSince = 0;
+function setLocate(on) { prefs.locate = on; keep('prefs', prefs); votes = []; here = null; listen(); }
+function listen() {
+  const map = view === 'walk' && walk && walk.signals && walk.dept, find = view === 'list' && prefs.locate && Object.keys(sig).length > 1;
+  if (!map && !find) { here = null; votes = []; }
+  N.scan(!!(map || find), !!map);
+}
+window.onSignalPermission = ok => {
+  if (wantLocate) { wantLocate = false; if (ok) setLocate(true); }
+  else if (walk) { walk.signals = ok; saveWalk(); listen(); }
+  if (!ok) toast('Ohne die Freigabe „Genauer Standort“ kann die App keine Signale messen.');
+  if (view === 'setup' && $('loc')) $('loc').checked = prefs.locate;
+  if (view === 'walk') render();
+};
+window.onSignals = r => {
+  radio = r;
+  const newWifi = r.wifiAt > lastWifi && Object.keys(r.wifi).length, ble = Object.keys(r.ble).length;
+  if (view === 'walk' && walk && walk.signals && walk.dept) {
+    // Nur Messungen zählen, die erst an dieser Stelle begonnen haben.
+    const now = Date.now(), w = newWifi && r.wifiAt >= placeSince, b = ble && now - placeSince > 6000 && now - lastBle > 8000;
+    if (w || b) { if (L.addSample(sig, walk.field || walk.dept, w ? r.wifi : {}, r.ble)) { keep('sig', sig); lastBle = now; } }
+    if (newWifi) lastWifi = r.wifiAt;
+    if ($('sigState')) $('sigState').textContent = signalText();
+  } else if (view === 'list' && prefs.locate) {
+    if (!newWifi && !(ble && Date.now() - lastBle > 4000)) return;
+    if (newWifi) lastWifi = r.wifiAt; lastBle = Date.now();
+    const p = L.locate(Date.now() - r.wifiAt < 15000 ? r.wifi : {}, r.ble, sig, cfg);
+    votes = [...votes, p && p.sure ? p.dept : null].slice(-3);
+    // Eine klare Messung zeigt an; widersprechen sich die letzten, lieber nichts behaupten.
+    const v = votes.filter(Boolean), top = v[v.length - 1], old = here && here.dept;
+    here = top && votes[votes.length - 1] === top && v.filter(x => x === top).length * 2 > v.length ? { dept: top } : v.length ? here : null;
+    if ((here && here.dept) !== old) refresh();
+  }
+};
+function signalText() {
+  if (!radio) return 'Signale werden gesucht …';
+  if (!radio.allowed) return 'Die Freigabe „Genauer Standort“ fehlt.';
+  if (!radio.location) return 'Schalte am Handy den Standort ein, sonst sieht die App keine Signale.';
+  if (!radio.wifiOn && !Object.keys(radio.ble).length) return 'Schalte am Handy das WLAN ein. Verbinden musst du dich nicht.';
+  const n = (sig[walk.field || walk.dept] || []).length, seen = `${Object.keys(radio.wifi).length} WLAN-Sender, ${Object.keys(radio.ble).length} Beacons`;
+  return n ? `Signal gemessen (${n}×). In Reichweite: ${seen}.` : 'Messung läuft, bleib kurz stehen. Das kann bis zu zwei Minuten dauern, du kannst auch weitergehen.';
+}
+
+/* ---------- Rundgang ---------- */
+const saveWalk = () => keep('walk', walk);
+const startPlace = () => { placeSince = Date.now(); };
+function mapText() { return JSON.stringify({ ...cfg, signals: sig }, null, 1); }
+function enterDept(id) { walk.dept = id; walk.field = null; if (!walk.order.includes(id)) walk.order.push(id); saveWalk(); startPlace(); go('walk'); }
+function newField(dept) {
+  const used = new Set(cfg.fields.filter(f => f.dept === dept).map(f => f.name)); let n = 1; while (used.has('Feld ' + n)) n++;
+  const f = { id: 'f' + uid(), dept, name: 'Feld ' + n, photo: false, stamp: 0, content: { oben: '', mitte: '', unten: '' } };
+  cfg.fields.push(f); saveCfg(); return f;
+}
+function captureField() { const f = newField(walk.dept); walk.field = f.id; saveWalk(); startPlace(); go('walk'); N.takePhoto(f.id); }
+window.onPhoto = (id, how) => {
+  const f = cfg.fields.find(x => x.id === id);
+  if (how === 'ok' && f) { f.photo = true; f.stamp = Date.now(); saveCfg(); if (view === 'walk' && walk && walk.field === id) render(); }
+  else if (how === 'fehler') toast('Das Foto konnte nicht gespeichert werden.');
+  else if (how === 'keine') toast('Auf diesem Handy wurde keine Kamera-App gefunden.');
+};
+function renderWalk() {
+  const m = $('main'), btns = (...b) => h('div', { className: 'btns' }, b);
+  if (!walk) {
+    head('Rundgang');
+    const ask = { signals: false };
+    m.replaceChildren(h('p', {}, 'Geh einmal in Ruhe deinen normalen Weg durch den Markt. Die App fragt dich an jeder Stelle, was du siehst.'),
+      h('ol', {}, h('li', {}, 'Du tippst an, in welcher Abteilung du gerade stehst. So entsteht dein Laufweg.'),
+        h('li', {}, 'An wichtigen Regalen, vor allem den Kühlregalen, fotografierst du Abschnitt für Abschnitt.'),
+        h('li', {}, 'Du trägst ein, was dort liegt, oder lässt es später anhand der Fotos ergänzen.')),
+      h('p', { className: 'hint' }, 'Du kannst jederzeit unterbrechen. Achte darauf, dass keine anderen Leute auf den Fotos sind.'),
+      h('label', { className: 'switch' }, h('input', { type: 'checkbox', id: 'withSig', onchange: e => { ask.signals = e.target.checked; } }), 'Unterwegs Funksignale messen'),
+      h('p', { className: 'hint' }, 'Damit kann die App später schätzen, in welcher Abteilung du bist. Android fragt dafür nach deinem genauen Standort. Die Messwerte bleiben auf dem Handy, bis du die Karte teilst.'),
+      btns(h('button', { className: 'btn', onclick: () => {
+        walk = { order: [], dept: null, field: null, signals: false, fields0: cfg.fields.length }; saveWalk();
+        if (ask.signals) { if (N.signalsAllowed()) { walk.signals = true; saveWalk(); } else N.askSignals(); }
+        go('walk');
+      } }, 'Los geht’s')));
+    return;
+  }
+  const d = cfg.depts.find(x => x.id === walk.dept), f = d && cfg.fields.find(x => x.id === walk.field);
+  const sigBox = () => walk.signals && h('div', { className: 'sig', id: 'sigState' }, signalText());
+  if (walk.done) {
+    const photos = cfg.fields.filter(x => x.photo);
+    head('Rundgang fertig');
+    m.replaceChildren(h('p', {}, `Dein Laufweg hat ${walk.order.length} Abteilungen und ${cfg.fields.length} Regalfelder. Gekühltes kommt in der Liste trotzdem erst am Schluss.`),
+      photos.length ? h('p', {}, 'Fehlt noch der Inhalt einiger Felder? Teile die Karte mit den Fotos, zum Beispiel mit Claude. Die ergänzte Datei lädst du danach in den Einstellungen über „Karte laden“.') : '',
+      btns(h('button', { className: 'btn', onclick: () => { const on = walk.signals && Object.keys(sig).length > 1; walk = null; saveWalk(); if (on) setLocate(true); go('list'); } }, 'Zur Einkaufsliste'),
+        photos.length && h('button', { className: 'btn sec', onclick: shareMap }, 'Karte und Fotos teilen')));
+    return;
+  }
+  if (!d) {
+    const left = cfg.depts.filter(x => !walk.order.includes(x.id)), n = walk.order.length;
+    head(`Schritt ${n + 1}`);
+    m.replaceChildren(h('p', { className: 'ask' }, n ? 'Geh weiter. Welche Abteilung kommt als Nächstes?' : 'Stell dich an den Eingang. Welche Abteilung kommt zuerst?'),
+      h('div', { className: 'card' }, left.map(x => h('div', { className: 'row' }, h('button', { className: 'name', style: 'padding-left:14px', onclick: () => enterDept(x.id) }, h('b', {}, x.name))))),
+      btns(h('button', { className: 'btn sec', onclick: () => {
+        const v = { name: '', cool: false };
+        openSheet(h('h2', {}, 'Andere Abteilung'), h('label', { htmlFor: 'wNew' }, 'Name'), h('input', { type: 'text', id: 'wNew', maxLength: 60, oninput: e => { v.name = e.target.value; } }),
+          h('label', { className: 'switch' }, h('input', { type: 'checkbox', onchange: e => { v.cool = e.target.checked; } }), 'Gekühlt, erst am Ende holen'),
+          btns(h('button', { className: 'btn', onclick: () => { if (!v.name.trim()) return; const id = 'd' + uid(); cfg.depts.push({ id, name: v.name.trim(), cool: v.cool }); saveCfg(); enterDept(id); } }, 'Hier bin ich')));
+      } }, 'Andere Abteilung'),
+      n > 0 && h('button', { className: 'btn sec', onclick: () => enterDept(walk.order[n - 1]) }, 'Schritt zurück'),
+      n > 0 && h('button', { className: 'btn', onclick: () => { L.applyWalk(cfg, walk.order); saveCfg(); walk.done = true; saveWalk(); go('walk'); } }, 'Rundgang beenden')),
+      n ? h('p', { className: 'hint' }, 'Bisher: ' + walk.order.map(id => (cfg.depts.find(x => x.id === id) || {}).name).filter(Boolean).join(' → ')) : '');
+    return;
+  }
+  if (f) {
+    head(`${d.name}: ${f.name}`);
+    const ta = (k, t) => [h('label', { htmlFor: 'w' + k }, t), h('textarea', { id: 'w' + k, rows: 2, maxLength: 500, value: f.content[k], placeholder: 'z. B. Hackfleisch, Putenfleisch', oninput: e => { f.content[k] = e.target.value; }, onchange: saveCfg })];
+    m.replaceChildren(sigBox() || '', f.photo ? h('img', { className: 'photo', src: photoUrl(f), alt: `Foto von ${f.name}` }) : h('p', { className: 'hint' }, 'Noch kein Foto.'),
+      btns(h('button', { className: 'btn sec', onclick: () => { saveCfg(); N.takePhoto(f.id); } }, f.photo ? 'Foto wiederholen' : 'Foto aufnehmen')),
+      h('p', {}, 'Was liegt hier? Das kannst du auch leer lassen und später ergänzen.'), ...ta('oben', 'Oben'), ...ta('mitte', 'Mitte'), ...ta('unten', 'Unten'),
+      btns(h('button', { className: 'btn', onclick: () => { saveCfg(); captureField(); } }, 'Nächstes Feld'),
+        h('button', { className: 'btn sec', onclick: () => { saveCfg(); walk.dept = walk.field = null; saveWalk(); go('walk'); } }, 'Abteilung fertig'),
+        h('button', { className: 'btn del', onclick: () => confirmSheet(`${f.name} verwerfen?`, 'Das Foto und der Inhalt dieses Feldes werden gelöscht.', 'Verwerfen', () => { N.deletePhoto(f.id); delete sig[f.id]; keep('sig', sig); cfg.fields = cfg.fields.filter(x => x !== f); for (const i of Object.values(cfg.items)) if (i.field === f.id) { i.field = null; i.height = ''; i.note = ''; } saveCfg(); walk.field = null; saveWalk(); go('walk'); }) }, 'Feld verwerfen')));
+    return;
+  }
+  const fs = cfg.fields.filter(x => x.dept === d.id);
+  head(`Schritt ${walk.order.indexOf(d.id) + 1}: ${d.name}`);
+  m.replaceChildren(sigBox() || '', h('p', {}, d.cool ? 'Hier lohnen sich Regalfelder. Fang links an und nimm jede Regaltür oder jeden Abschnitt einzeln auf.' : 'Wenn du hier oft suchst, nimm die Regale abschnittsweise auf. Sonst geh einfach weiter.'),
+    btns(h('button', { className: d.cool ? 'btn' : 'btn sec', onclick: captureField }, 'Regalfeld aufnehmen'),
+      h('button', { className: d.cool ? 'btn sec' : 'btn', onclick: () => { walk.dept = null; saveWalk(); go('walk'); } }, 'Weiter zur nächsten Abteilung')),
+    fs.length ? h('h2', {}, 'Schon aufgenommen') : '', fs.length ? h('div', { className: 'card' }, fs.map(x => h('div', { className: 'row' }, h('button', { className: 'name', style: 'padding-left:14px', onclick: () => { walk.field = x.id; saveWalk(); startPlace(); go('walk'); } }, h('b', {}, x.name), h('span', { className: 'hint' }, Object.values(x.content).filter(Boolean).join(', ') || (x.photo ? 'Foto vorhanden, Inhalt fehlt' : 'Noch leer')))))) : '',
+    btns(h('button', { className: 'btn del', onclick: () => { walk.order = walk.order.filter(x => x !== d.id); walk.dept = null; delete sig[d.id]; keep('sig', sig); saveWalk(); go('walk'); } }, 'Falsche Abteilung')));
+}
+function shareMap() {
+  const clean = s => s.replace(/&/g, 'und').replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '');
+  const photos = cfg.fields.filter(f => f.photo).map(f => ({ id: f.id, name: `${clean((cfg.depts.find(d => d.id === f.dept) || { name: '' }).name)}_${clean(f.name)}_${f.id}.jpg` }));
+  N.share(mapText(), JSON.stringify(photos), 'Das ist meine Regalkarte mit Fotos. Der letzte Teil jedes Dateinamens ist die Kennung des Regalfelds. Bitte ergänze in regalkarte.json, was in jedem Feld oben, in der Mitte und unten liegt, und gib mir die Datei zurück.');
+}
+window.onShareFailed = () => toast('Teilen hat nicht geklappt.');
+
+render(); listen(); sync(true);

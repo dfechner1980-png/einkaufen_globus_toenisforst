@@ -149,6 +149,56 @@
     return list;
   }
 
-  root.Logic = { DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  /* ---------- Position aus Funksignalen ----------
+     sig: { Ortskennung: [ {"w:BSSID": dBm, "b:Beacon": dBm}, … ] }, Ort = Regalfeld oder Abteilung. */
+  const FLOOR = -92, PER_PLACE = 6;
+  function addSample(sig, place, wifi, ble) {
+    const all = [...Object.entries(wifi || {}).map(([k, v]) => ['w:' + k, v]), ...Object.entries(ble || {}).map(([k, v]) => ['b:' + k, v])]
+      .filter(([, v]) => v < 0 && v > -90).sort((a, b) => b[1] - a[1]).slice(0, 30);
+    if (!all.length) return false;
+    sig[place] = [...(sig[place] || []), Object.fromEntries(all)].slice(-PER_PLACE);
+    return true;
+  }
+  /** Wahrscheinlichste Abteilung oder null. sure = deutlich vor der zweitbesten. */
+  function locate(wifi, ble, sig, cfg) {
+    const deptOfPlace = id => cfg.depts.some(d => d.id === id) ? id : (cfg.fields.find(f => f.id === id) || {}).dept;
+    const samples = Object.entries(sig).flatMap(([id, l]) => l.map(v => ({ dept: deptOfPlace(id), v }))).filter(s => s.dept);
+    const seen = {};
+    for (const s of samples) for (const k in s.v) seen[k] = (seen[k] || 0) + 1;
+    // Was nur einmal auftauchte, war vermutlich ein Handy-Hotspot.
+    const known = k => seen[k] >= (samples.length > 5 ? 2 : 1);
+    const now = {};
+    for (const [k, v] of Object.entries(wifi || {})) if (known('w:' + k)) now['w:' + k] = v;
+    for (const [k, v] of Object.entries(ble || {})) if (known('b:' + k)) now['b:' + k] = v;
+    const keys = Object.keys(now), hasW = keys.some(k => k[0] === 'w'), hasB = keys.some(k => k[0] === 'b');
+    if (keys.length < 3) return null;
+    const by = {};
+    for (const s of samples) {
+      const u = new Set([...keys, ...Object.keys(s.v).filter(k => known(k) && (k[0] === 'w' ? hasW : hasB))]);
+      let sum = 0;
+      for (const k of u) sum += (Math.max(now[k] ?? FLOOR, FLOOR) - Math.max(s.v[k] ?? FLOOR, FLOOR)) ** 2;
+      (by[s.dept] = by[s.dept] || []).push(Math.sqrt(sum / u.size));
+    }
+    const rank = Object.entries(by).map(([dept, l]) => { l.sort((a, b) => a - b); return { dept, d: l.length > 1 ? (l[0] + l[1]) / 2 : l[0] }; }).sort((a, b) => a.d - b.d);
+    if (rank.length < 2 || rank[0].d > 14) return null;
+    return { dept: rank[0].dept, d: rank[0].d, sure: rank[1].d - rank[0].d >= 1 };
+  }
+  /** Übernimmt Messwerte aus einer Datei, soweit Orte und Werte gültig sind. */
+  function checkSignals(o, cfg) {
+    const out = {}, places = new Set([...cfg.depts, ...cfg.fields].map(x => x.id));
+    for (const [id, l] of Object.entries(o && typeof o === 'object' ? o : {})) {
+      if (!places.has(id) || !Array.isArray(l)) continue;
+      out[id] = l.slice(-PER_PLACE).map(v => Object.fromEntries(Object.entries(v || {}).filter(([k, x]) => /^[wb]:[0-9a-z:]{2,60}$/i.test(k) && x < 0 && x > -120).slice(0, 30)));
+    }
+    return out;
+  }
+
+  /** Abteilungen in der Reihenfolge des Rundgangs, nicht besuchte behalten ihre Reihenfolge dahinter. */
+  function applyWalk(cfg, order) {
+    const visited = order.map(id => cfg.depts.find(d => d.id === id)).filter(Boolean);
+    cfg.depts = [...visited, ...cfg.depts.filter(d => !visited.includes(d))];
+  }
+
+  root.Logic = { addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

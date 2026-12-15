@@ -127,5 +127,18 @@ final class Bridge {
         if (f != null) f.delete();
     }
 
+    @JavascriptInterface public void takePhoto(String id) { if (photoFile(act, id) != null) act.takePhoto(id); }
+
+    @JavascriptInterface public void askSignals() { act.askSignals(); }
+
+    @JavascriptInterface public boolean signalsAllowed() { return act.scanner.allowed(); }
+
+    @JavascriptInterface public void scan(boolean on, boolean fast) {
+        act.runOnUiThread(() -> { if (on) act.scanner.start(fast); else act.scanner.stop(); });
+    }
+
+    /** photos: JSON-Liste aus {id, name}. */
+    @JavascriptInterface public void share(String map, String photos, String text) { act.share(map, photos, text); }
+
     @JavascriptInterface public void exportFile(String name, String text) { act.exportFile(name, text); }
 }

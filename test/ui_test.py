@@ -11,7 +11,7 @@ MOCK = """
 window.mock={store:{},acc:{url:'',ready:false},online:true,calls:[],n:3,photos:{},items:[['a','Sprite'],['b','Zahnpasta'],['c','Putenfleisch']].map(([uid,summary])=>({uid,summary,status:'needs_action'}))};
 window.Native={load:k=>mock.store[k]||'',save:(k,v)=>(mock.store[k]=v,true),account:()=>JSON.stringify(mock.acc),
 setAccount:(u,t)=>{if(!u.startsWith('https://'))return 'Die Adresse muss mit https:// beginnen.';mock.acc={url:u,ready:true};return ''},clearAccount:()=>mock.acc={url:'',ready:false},
-savePhoto:(i,b)=>(mock.photos[i]=b,true),deletePhoto:i=>{delete mock.photos[i]},exportFile:(n,t)=>{mock.exported=t;window.onExport(true)},
+savePhoto:(i,b)=>(mock.photos[i]=b,true),deletePhoto:i=>{delete mock.photos[i]},signalsAllowed:()=>!!mock.sig,askSignals:()=>setTimeout(()=>{mock.sig=true;window.onSignalPermission(true)},10),scan:(on,fast)=>{mock.scan=[on,fast]},takePhoto:id=>setTimeout(()=>{if(mock.cam===false)return window.onPhoto(id,'abbruch');mock.photos[id]='x';window.onPhoto(id,'ok')},20),share:(m,p,t)=>{mock.shared=[JSON.parse(m),JSON.parse(p),t]},exportFile:(n,t)=>{mock.exported=t;window.onExport(true)},
 request:(id,m,p,b)=>setTimeout(()=>{b=b?JSON.parse(b):{};mock.calls.push([p,b]);if(!mock.online)return onResponse(id,0,'');let r=[];
 if(p==='/api/states')r=[{entity_id:'light.x'},{entity_id:'todo.google_keep_einkaufsliste',attributes:{friendly_name:'Einkaufsliste'}}];
 if(p.includes('get_items'))r={service_response:{[b.entity_id]:{items:mock.items}}};
@@ -68,4 +68,24 @@ with sync_playwright() as p:
     with pg.expect_file_chooser() as fc: click("Karte laden")
     fc.value.set_files({"name": "k.json", "mimeType": "application/json", "buffer": b"{}"}); until("document.querySelector('#toast').textContent.includes('keine Regalkarte')")
     assert pg.evaluate("onBack()") is True and pg.evaluate("onBack()") is False
+    # Geführter Rundgang mit Signalmessung
+    hear = lambda w: pg.evaluate("w=>onSignals({allowed:true,location:true,wifiOn:true,throttled:true,wifiAt:Date.now()+1,wifi:w,ble:{}})", w)
+    A = {"a1:01": -45, "a1:02": -60, "a1:03": -80}; B = {"a1:01": -80, "a1:02": -60, "a1:03": -45}
+    click("Laufweg und Regale"); click("Rundgang starten"); pg.check("#withSig"); shot("7_start"); click("Los geht’s"); until("JSON.parse(mock.store.walk).signals===true")
+    shot("8_wahl"); click("Getränke"); assert pg.evaluate("mock.scan") == [True, True]; hear(A); assert "gemessen" in pg.inner_text("#sigState")
+    click("Weiter zur nächsten Abteilung"); click("Obst & Gemüse"); click("Falsche Abteilung"); click("Fleisch & Fisch"); hear(B); click("Regalfeld aufnehmen")
+    pg.wait_for_selector("main img.photo"); pg.fill("#wmitte", "Rouladen"); pg.evaluate("onAppResume()"); pg.wait_for_timeout(3200)
+    assert pg.input_value("#wmitte") == "Rouladen"; hear(B); shot("9_feld")
+    pg.evaluate("mock.cam=false"); click("Nächstes Feld"); pg.wait_for_timeout(100); assert "Feld 3" in pg.inner_text("h1"); click("Feld verwerfen"); click("Verwerfen")
+    pg.reload(); pg.wait_for_timeout(200)  # Neustart: simulierter Speicher ist leer, deshalb nur Absturzfreiheit
+    pg.close(); pg = b.new_page(viewport={"width": 390, "height": 800}, device_scale_factor=2); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script(MOCK + "mock.sig=true;mock.acc={url:'https://ha',ready:true};mock.store.state=JSON.stringify({entity:'todo.google_keep_einkaufsliste',items:[],queue:[],synced:0});"); pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html")
+    click("Laufweg und Regale"); click("Rundgang starten"); pg.check("#withSig"); click("Los geht’s"); click("Getränke"); hear(A); click("Weiter zur nächsten Abteilung")
+    click("Fleisch & Fisch"); hear(B); click("Regalfeld aufnehmen"); pg.wait_for_selector("main img.photo"); pg.wait_for_timeout(20); hear(B); pg.fill("#wmitte", "Putenfleisch"); click("Abteilung fertig")
+    pg.evaluate("onBack()"); click("Rundgang fortsetzen"); click("Schritt zurück"); click("Weiter zur nächsten Abteilung"); click("Rundgang beenden"); shot("10_fertig")
+    click("Karte und Fotos teilen"); m, ph, _ = pg.evaluate("mock.shared"); assert [d["id"] for d in m["depts"][:2]] == ["getraenke", "fleisch"]; assert len(ph) == 1 and ph[0]["name"].startswith("Fleisch-und-Fisch_Feld-1_f"), ph; assert len(m["signals"]) == 3
+    click("Zur Einkaufsliste"); assert pg.evaluate("mock.scan") == [True, False]; pg.wait_for_timeout(3500); hear(A); pg.wait_for_selector(".here")
+    assert "Getränke" in pg.locator("h2", has=pg.locator(".here")).inner_text(); assert "Feld 1, mitte" in pg.inner_text("main"); pg.wait_for_timeout(4000); shot("11_position")
+    for _ in range(3): hear({"zz:01": -50, "zz:02": -50, "zz:03": -50})
+    assert pg.locator(".here").count() == 0
     pg.emulate_media(color_scheme="dark"); shot("6_dunkel"); assert not errs, errs; print("Oberfläche: alles in Ordnung")

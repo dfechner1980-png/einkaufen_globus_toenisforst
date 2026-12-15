@@ -1,11 +1,15 @@
 package de.fechner.einkaufen;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -18,20 +22,26 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private static final String HOST = "einkaufen.invalid";
-    private static final int REQ_FILE = 1, REQ_EXPORT = 2;
+    private static final int REQ_FILE = 1, REQ_EXPORT = 2, REQ_CAMERA = 3, REQ_SIGNALS = 4;
     private WebView web;
     private Bridge bridge;
     private ValueCallback<Uri[]> fileCallback;
-    private String exportText;
+    private String exportText, photoId;
+    Scanner scanner;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -52,6 +62,8 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setTextZoom((int) (100 * getResources().getConfiguration().fontScale));
+        if (state != null) photoId = state.getString("photoId");
+        scanner = new Scanner(this);
         bridge = new Bridge(this);
         web.addJavascriptInterface(bridge, "Native");
         web.setWebViewClient(new WebViewClient() {
@@ -112,6 +124,83 @@ public class MainActivity extends Activity {
         js("window.onAppResume && window.onAppResume()");
     }
 
+    @Override protected void onPause() {
+        scanner.stop();
+        super.onPause();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("photoId", photoId);
+    }
+
+    void askSignals() { runOnUiThread(() -> requestPermissions(Scanner.permissions(), REQ_SIGNALS)); }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (req == REQ_SIGNALS) js("window.onSignalPermission(" + scanner.allowed() + ")");
+    }
+
+    void takePhoto(String id) {
+        runOnUiThread(() -> {
+            photoId = id;
+            Uri u = Dateien.uri("kamera");
+            new File(getCacheDir(), "kamera.jpg").delete();
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("", u));
+            try { startActivityForResult(i, REQ_CAMERA); }
+            catch (Exception e) { js("window.onPhoto(" + JSONObject.quote(id) + ",'keine')"); }
+        });
+    }
+
+    /** Verkleinert das Kamerabild; ImageDecoder dreht es dabei gleich richtig herum. */
+    private void storePhoto(String id) {
+        File raw = new File(getCacheDir(), "kamera.jpg");
+        new Thread(() -> {
+            boolean ok = false;
+            File out = Bridge.photoFile(this, id);
+            if (out != null && raw.length() > 0) {
+                try {
+                    Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(raw), (d, info, s) -> {
+                        d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        float k = Math.min(1f, 1600f / Math.max(info.getSize().getWidth(), info.getSize().getHeight()));
+                        d.setTargetSize(Math.max(1, Math.round(info.getSize().getWidth() * k)), Math.max(1, Math.round(info.getSize().getHeight() * k)));
+                    });
+                    out.getParentFile().mkdirs();
+                    try (FileOutputStream o = new FileOutputStream(out)) { ok = b.compress(Bitmap.CompressFormat.JPEG, 82, o); }
+                } catch (Exception | OutOfMemoryError ignored) { }
+            }
+            raw.delete();
+            js("window.onPhoto(" + JSONObject.quote(id) + "," + (ok ? "'ok'" : "'fehler'") + ")");
+        }).start();
+    }
+
+    void share(String map, String photos, String text) {
+        runOnUiThread(() -> {
+            try {
+                try (FileOutputStream o = new FileOutputStream(new File(getCacheDir(), "regalkarte.json"))) {
+                    o.write(map.getBytes(StandardCharsets.UTF_8));
+                }
+                ArrayList<Uri> uris = new ArrayList<>();
+                uris.add(Dateien.uri("karte", "regalkarte.json"));
+                JSONArray a = new JSONArray(photos);
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject p = a.getJSONObject(i);
+                    File f = Bridge.photoFile(this, p.getString("id"));
+                    if (f != null && f.exists()) uris.add(Dateien.uri("foto", p.getString("id"), p.getString("name")));
+                }
+                ClipData clip = ClipData.newRawUri("", uris.get(0));
+                for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
+                Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*")
+                        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).putExtra(Intent.EXTRA_TEXT, text)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(clip);
+                startActivity(Intent.createChooser(i, null));
+            } catch (Exception e) { js("window.onShareFailed()"); }
+        });
+    }
+
     void exportFile(String name, String text) {
         runOnUiThread(() -> {
             exportText = text;
@@ -128,6 +217,11 @@ public class MainActivity extends Activity {
         if (req == REQ_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(u == null ? null : new Uri[]{u});
             fileCallback = null;
+        } else if (req == REQ_CAMERA && photoId != null) {
+            String id = photoId;
+            photoId = null;
+            if (res == RESULT_OK) storePhoto(id);
+            else js("window.onPhoto(" + JSONObject.quote(id) + ",'abbruch')");
         } else if (req == REQ_EXPORT && u != null && exportText != null) {
             boolean ok = false;
             try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
@@ -140,6 +234,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        scanner.stop();
         bridge.shutdown();
         web.destroy();
         web = null;

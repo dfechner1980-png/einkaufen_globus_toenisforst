@@ -5,9 +5,11 @@ Android-App, die eine Einkaufsliste aus Home Assistant holt und nach dem Laufweg
 - **Liste:** jede `todo`-Liste aus Home Assistant, zum Beispiel aus Google Notizen über „Google Keep Sync“
 - **Offline:** Abhaken und Hinzufügen gehen ohne Empfang und werden später übertragen
 - **Regalkarte:** Abteilungen haben Regalfelder mit Inhalt, Höhe und Foto, daraus ergibt sich der Fundort
+- **Rundgang:** führt Schritt für Schritt durch den Markt und legt Laufweg, Regalfelder und Fotos an
+- **Position (Versuch):** schätzt die Abteilung aus WLAN-Signalen und festen Bluetooth-Beacons, nur nach Freigabe und nur bei offener App
 - **Lernt mit:** Zuordnung und Fundort lassen sich je Artikel merken
 
-Zugangsdaten, Fotos und Regalkarte bleiben auf dem Handy und gehören nicht in dieses Repository.
+Zugangsdaten, Fotos, Messwerte und Regalkarte bleiben auf dem Handy und gehören nicht in dieses Repository.
 
 ## Aufbau
 

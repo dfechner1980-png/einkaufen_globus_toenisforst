@@ -34,3 +34,6 @@ label{display:block;margin:14px 0 4px;font-weight:600;font-size:15px}
 .sheet h2{font-size:20px;margin:0 0 4px}.photo{width:100%;border-radius:12px;margin-top:12px;display:block}
 .switch{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);font-weight:400;margin:0}.switch input{width:22px;height:22px}
 #toast{position:fixed;left:16px;right:16px;bottom:88px;z-index:9;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+.here{display:inline-block;margin-left:8px;background:var(--main);color:var(--onmain);border-radius:8px;padding:2px 8px;font-size:14px}
+.sig{background:var(--coolbg);color:var(--cool);border-radius:12px;padding:10px 14px;font-size:15px}.ask{font-size:20px;font-weight:600}
+ol{padding-left:24px}li{margin:8px 0}main .photo{max-height:45vh;object-fit:contain;background:var(--card)}

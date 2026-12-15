@@ -52,3 +52,42 @@ test('Import: gültig bleibt erhalten, Unsinn wird abgelehnt', () => {
   assert.throws(() => L.checkConfig({}));
   assert.throws(() => L.checkConfig({ depts: [{ id: '../x', name: 'a' }] }));
 });
+
+/* Simulierter Markt: 60 x 40 m, Sender mit Abschattung und Messrauschen. Sagt nichts Genaues über den echten Markt. */
+function markt(sender, seed) {
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const ap = Array.from({ length: sender }, (_, i) => ({ id: 'aa:bb:cc:00:00:' + (10 + i), x: rnd() * 60, y: rnd() * 40, f: [0, 1, 2, 3].map(() => rnd() * 6) }));
+  const wand = (a, x, y) => 4 * Math.sin(x / 5 + a.f[0]) + 4 * Math.sin(y / 5 + a.f[1]);
+  const c = L.newConfig(), ort = c.depts.map((d, i) => ({ id: d.id, x: 6 + (i % 5) * 12, y: 7 + Math.floor(i / 5) * 13 }));
+  const hoer = (x, y) => Object.fromEntries(ap.map(a => [a.id, Math.round(-40 - 28 * Math.log10(Math.max(1, Math.hypot(a.x - x, a.y - y))) + wand(a, x, y) + 3 * g())]).filter(([, v]) => v > -90));
+  const sig = {}; for (const o of ort) for (let i = 0; i < 3; i++) L.addSample(sig, o.id, hoer(o.x + 3 * (rnd() - .5) * 2, o.y + 3 * (rnd() - .5) * 2), {});
+  let n = 0, ok = 0, sicher = 0, sOk = 0;
+  for (const o of ort) for (let i = 0; i < 40; i++) {
+    const p = L.locate(hoer(o.x + 6 * (rnd() - .5), o.y + 6 * (rnd() - .5)), {}, sig, c); n++;
+    if (p && p.dept === o.id) ok++; if (p && p.sure) { sicher++; if (p.dept === o.id) sOk++; }
+  }
+  return { alle: ok / n, angezeigt: sicher / n, davonRichtig: sOk / sicher };
+}
+test('Position: simulierter Markt mit 12 Sendern', t => {
+  const r = [1, 2, 3, 4, 5].map(s => markt(12, s * 991)); const m = k => r.reduce((a, x) => a + x[k], 0) / r.length;
+  t.diagnostic(JSON.stringify({ alle: m('alle'), angezeigt: m('angezeigt'), davonRichtig: m('davonRichtig') }));
+  assert.ok(m('davonRichtig') > 0.85);
+});
+test('Position: zu Hause und ohne Signale keine Behauptung', () => {
+  const c = L.newConfig(), sig = {}; L.addSample(sig, 'obst', { a1: -50, a2: -60, a3: -70 }, {}); L.addSample(sig, 'brot', { a1: -70, a2: -60, a3: -50 }, {});
+  assert.equal(L.locate({ z1: -40, z2: -50, z3: -60 }, {}, sig, c), null); assert.equal(L.locate({}, {}, sig, c), null);
+  assert.equal(L.locate({ a1: -51, a2: -60, a3: -69 }, {}, sig, c).dept, 'obst');
+});
+test('Position: nur Beacons reichen auch', () => {
+  const c = L.newConfig(), sig = {}; L.addSample(sig, 'obst', { w1: -50 }, { b1: -50, b2: -70, b3: -80 }); L.addSample(sig, 'brot', { w1: -70 }, { b1: -80, b2: -70, b3: -50 });
+  assert.equal(L.locate({}, { b1: -79, b2: -70, b3: -52 }, sig, c).dept, 'brot');
+});
+test('Messwerte aus Dateien werden geprüft', () => {
+  const s = L.checkSignals({ obst: [{ 'w:aa:bb': -50, '<x>': -40, 'w:cc:dd': 5 }], fremd: [{ 'w:aa:bb': -50 }] }, L.newConfig());
+  assert.deepEqual(s, { obst: [{ 'w:aa:bb': -50 }] });
+});
+test('Rundgang bestimmt die Reihenfolge, Unbesuchtes bleibt dahinter', () => {
+  const c = L.newConfig(), n = c.depts.length; L.applyWalk(c, ['getraenke', 'milch', 'obst']);
+  assert.deepEqual(c.depts.slice(0, 4).map(d => d.id), ['getraenke', 'milch', 'obst', 'brot']); assert.equal(c.depts.length, n);
+});
