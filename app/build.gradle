@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+def keyFile = System.getenv('SIGNING_KEY_FILE')
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'de.fechner.einkaufen'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'de.fechner.einkaufen'
+        minSdk 26
+        targetSdk 36
+        versionCode build
+        versionName "1.0.${build}"
+    }
+    signingConfigs {
+        if (keyFile) {
+            fest {
+                storeFile file(keyFile)
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'einkaufen'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Ohne Schluessel entsteht eine unsignierte APK.
+            if (keyFile) signingConfig signingConfigs.fest
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
