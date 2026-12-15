@@ -22,4 +22,4 @@ Zugangsdaten, Fotos und Regalkarte bleiben auf dem Handy und gehören nicht in d
 
 ## APK
 
-GitHub baut bei jedem Push auf `main`. Für eine signierte APK braucht das Repository die Secrets `SIGNING_KEY_B64` und `SIGNING_PASSWORD`. Ohne sie ist die APK unsigniert.
+GitHub baut bei jedem Push auf `main` und legt die neueste APK im Branch `apk` ab. Für eine signierte APK braucht das Repository die Secrets `SIGNING_KEY_B64` und `SIGNING_PASSWORD`. Ohne sie ist die APK unsigniert.
