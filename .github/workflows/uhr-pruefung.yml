@@ -2,6 +2,8 @@ name: Uhr im Emulator (vorübergehend)
 on:
   push:
     branches: [uhr-app]
+permissions:
+  contents: write
 jobs:
   uhr:
     runs-on: ubuntu-latest
@@ -23,6 +25,9 @@ jobs:
           arch: x86_64
           profile: wearos_large_round
           script: bash test/uhr_emulator.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: bilder, path: bilder }
+      - if: always()
+        run: |
+          cd bilder && git init -q -b uhr-bilder
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Bilder aus dem Emulator"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" uhr-bilder
