@@ -17,13 +17,14 @@ const PATHS = {
   back: 'M15 5l-7 7 7 7', sync: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
   map: 'M4 5h16v14H4zM4 12h16M10 5v14M15 5v14', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   plan: 'M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13',
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
   check: 'M5 12l5 5 9-10', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6'
 };
-function icon(n) {
+function icon(n, full) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS(s.namespaceURI, 'path');
-  for (const [k, v] of Object.entries({ d: PATHS[n], fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) p.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ d: PATHS[n], fill: full ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) p.setAttribute(k, v);
   s.append(p); return s;
 }
 const iconBtn = (n, label, fn, off) => h('button', { className: 'icon', 'aria-label': label, onclick: fn, disabled: !!off, style: off ? 'opacity:.3' : '' }, icon(n));
@@ -139,7 +140,7 @@ function head(title, sub, bad, ...btns) {
 }
 function render() {
   const inp = $('newItem'), typed = inp ? inp.value : '', focus = inp && document.activeElement === inp;
-  ({ list: renderList, route: renderRoute, shelf: renderShelf, walk: renderWalk, plan: renderPlan, setup: renderSetup })[view]();
+  ({ list: renderList, route: renderRoute, shelf: renderShelf, walk: renderWalk, plan: renderPlan, prep: renderPrep, setup: renderSetup })[view]();
   if ($('newItem')) { $('newItem').value = typed; if (focus) $('newItem').focus(); }
 }
 function renderList() {
@@ -157,6 +158,7 @@ function renderList() {
   }
   if (!cfg.template && !prefs.noTemplate) out.push(h('div', { className: 'note' }, h('b', {}, 'Globus Tönisvorst: Laufweg und Regalplan sind da.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: useTemplate }, 'Übernehmen'), h('button', { className: 'btn sec', onclick: () => { prefs.noTemplate = true; keep('prefs', prefs); render(); } }, 'Nicht jetzt'))));
+  if (ready) out.push(h('button', { className: 'btn sec wide', onclick: () => { prepOff = new Set(); go('prep'); } }, icon('star', true), 'Einkauf vorbereiten'));
   let cool = false;
   for (const g of L.route(open, cfg)) {
     if (g.dept && g.dept.cool && !cool) { cool = true; out.push(h('div', { className: 'round' }, 'Kühlrunde: erst ganz zum Schluss holen')); }
@@ -174,6 +176,48 @@ function row(i, dept) {
   return h('div', { className: 'row' + (i.done ? ' done' : '') },
     h('button', { className: 'check', 'aria-label': `${i.name} ${i.done ? 'wieder öffnen' : 'abhaken'}`, onclick: () => toggle(i) }, h('span', { className: 'box' }, icon('check'))),
     h('button', { className: 'name', onclick: () => itemSheet(i.name) }, h('b', {}, i.name), info));
+}
+
+/* Favoriten und Einkaufsvorbereitung */
+let prepOff = new Set();
+const favs = () => cfg.favs || (cfg.favs = []), isFav = name => favs().some(x => L.norm(x) === L.norm(name));
+function setFav(name, on) {
+  name = name.trim(); if (!name) return;
+  cfg.favs = favs().filter(x => L.norm(x) !== L.norm(name)); if (on) cfg.favs.push(name);
+  saveCfg();
+}
+const starBtn = (name, on) => h('button', { className: 'icon star', 'aria-label': on ? `${name} aus den Favoriten nehmen` : `${name} zu den Favoriten`, onclick: () => { setFav(name, !on); render(); toast(on ? `„${name}“ ist kein Favorit mehr.` : `„${name}“ ist jetzt Favorit.`); } }, icon('star', on));
+function renderPrep() {
+  const all = L.overlay(st.items, st.queue), open = all.filter(i => !i.done), on = name => open.some(i => L.norm(i.name) === L.norm(name));
+  const chosen = favs().filter(x => !on(x) && !prepOff.has(L.norm(x)));
+  head('Einkauf vorbereiten');
+  const toggleFav = x => { const n = L.norm(x); if (!prepOff.delete(n)) prepOff.add(n); render(); };
+  const favRow = x => {
+    const there = on(x), sel = !there && !prepOff.has(L.norm(x));
+    const text = [h('b', {}, x), there && h('span', { className: 'hint' }, 'Steht schon auf der Liste')];
+    return h('div', { className: 'row pick' + (sel ? ' sel' : '') },
+      h('button', { className: 'check', disabled: there, 'aria-pressed': String(sel), 'aria-label': `${x} diesmal ${sel ? 'weglassen' : 'mitnehmen'}`, onclick: () => toggleFav(x) }, h('span', { className: 'box' }, icon('check'))),
+      h('button', { className: 'name', disabled: there, onclick: () => toggleFav(x) }, text), starBtn(x, true));
+  };
+  const groups = L.route(favs().map(name => ({ name })), cfg), more = open.filter((i, k) => !isFav(i.name) && open.findIndex(j => L.norm(j.name) === L.norm(i.name)) === k);
+  $('main').replaceChildren(
+    favs().length ? h('p', { className: 'hint' }, 'Tippe an, was du diesmal nicht brauchst.') : h('div', { className: 'empty' }, 'Noch keine Favoriten. Tippe unten auf den Stern oder trag hier ein, was ihr immer holt.'),
+    ...groups.flatMap(g => [h('h2', {}, g.dept ? g.dept.name : 'Ohne Abteilung'), h('div', { className: 'card' }, g.items.map(i => favRow(i.name)))]),
+    h('form', { className: 'inline', onsubmit: e => { e.preventDefault(); const v = $('newFav').value.trim(); if (!v) return; $('newFav').value = ''; setFav(v, true); render(); $('newFav').focus(); } },
+      h('input', { type: 'text', id: 'newFav', placeholder: 'Neuer Favorit, z. B. 2 x Milch', 'aria-label': 'Neuer Favorit', autocomplete: 'off', maxLength: 120 }), h('button', { className: 'btn sec' }, 'Merken')),
+    ...(more.length ? [h('h2', {}, 'Von deiner jetzigen Liste'), h('div', { className: 'card' }, more.map(i => h('div', { className: 'row' }, h('span', { className: 'name', style: 'padding-left:14px;display:flex;align-items:center' }, i.name), starBtn(i.name, false))))] : []),
+    favs().length ? h('div', { className: 'add' }, h('button', { className: 'btn', id: 'addFavs', style: 'flex:1', disabled: !chosen.length, onclick: () => putFavs(chosen) },
+      !chosen.length ? 'Alles Gewählte steht auf der Liste' : chosen.length === 1 ? '1 Artikel auf die Liste setzen' : `${chosen.length} Artikel auf die Liste setzen`)) : '');
+}
+function putFavs(names) {
+  const p = L.planFavs(names, L.overlay(st.items, st.queue)), n = p.add.length + p.reopen.length;
+  for (const i of p.reopen) {
+    st.queue = st.queue.filter((q, k) => !(q.type === 'status' && q.uid === i.uid && !(busy && k === 0)));
+    st.queue.push({ type: 'status', uid: i.uid, done: false });
+    st.items = st.items.map(x => x.uid === i.uid ? { ...x, done: false } : x);
+  }
+  for (const name of p.add) st.queue.push({ type: 'add', local: 'neu-' + uid(), name });
+  saveState(); go('list'); toast(n === 1 ? '1 Artikel hinzugefügt.' : `${n} Artikel hinzugefügt.`); sync(false);
 }
 
 /* Marktplan */
@@ -217,8 +261,8 @@ function itemSheet(name) {
   const s = { dept: L.deptOf(name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.note : '' };
   const draw = () => {
     const fields = cfg.fields.filter(f => f.dept === s.dept), f = fields.find(x => x.id === s.field);
-    const at = posOf(f, s.dept);
-    openSheet(h('h2', {}, name), p && h('div', { className: 'place' }, `${placeText(p)} (${p.source})`), f && f.info && h('div', { className: 'hint' }, f.info), at && cfg.template && h('div', { className: 'crop' }, planCrop(at)),
+    const at = posOf(f, s.dept), fav = isFav(name);
+    openSheet(h('h2', {}, name), h('button', { className: 'btn sec star', 'aria-pressed': String(fav), onclick: () => { setFav(name, !fav); draw(); } }, icon('star', fav), fav ? 'Favorit' : 'Als Favorit merken'), p && h('div', { className: 'place' }, `${placeText(p)} (${p.source})`), f && f.info && h('div', { className: 'hint' }, f.info), at && cfg.template && h('div', { className: 'crop' }, planCrop(at)),
       h('label', { htmlFor: 'sDept' }, 'Abteilung'),
       h('select', { id: 'sDept', onchange: e => { s.dept = e.target.value; s.field = ''; draw(); } },
         h('option', { value: '', selected: !s.dept }, 'Bitte wählen'), cfg.depts.map(d => h('option', { value: d.id, selected: d.id === s.dept }, d.name))),
@@ -323,7 +367,7 @@ function renderSetup() {
     h('label', { className: 'switch' }, h('input', { type: 'checkbox', id: 'loc', checked: prefs.locate, onchange: e => { if (e.target.checked && !N.signalsAllowed()) { e.target.checked = false; wantLocate = true; N.askSignals(); } else setLocate(e.target.checked); } }), 'In der Liste zeigen, wo ich vermutlich bin'),
     h('p', { className: 'hint' }, Object.keys(sig).length ? `Signale von ${Object.keys(sig).length} Stellen sind gemessen. Gesucht wird nur, solange die Liste offen ist.` : 'Dafür musst du beim Rundgang zuerst Signale messen.'),
     Object.keys(sig).length ? h('button', { className: 'btn del', onclick: () => confirmSheet('Messwerte löschen?', 'Laufweg, Regalfelder und Fotos bleiben erhalten.', 'Löschen', () => { sig = {}; keep('sig', sig); setLocate(false); closeSheet(); render(); }) }, 'Messwerte löschen') : '',
-    h('h2', {}, 'Laufweg und Regalkarte'), h('p', { className: 'hint' }, 'Die Datei enthält Laufweg, Regalfelder, gelernte Artikel und gemessene Signale. Fotos und Zugangsdaten sind nicht dabei.'),
+    h('h2', {}, 'Laufweg und Regalkarte'), h('p', { className: 'hint' }, 'Die Datei enthält Laufweg, Regalfelder, gelernte Artikel, Favoriten und gemessene Signale. Fotos und Zugangsdaten sind nicht dabei.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: useTemplate }, 'Globus-Plan übernehmen'), h('button', { className: 'btn sec', onclick: () => N.exportFile('regalkarte.json', mapText()) }, 'Karte sichern'), h('button', { className: 'btn sec', onclick: () => { $('pickJson').value = ''; $('pickJson').click(); } }, 'Karte laden'), cfg.fields.some(f => f.photo) && h('button', { className: 'btn sec', onclick: shareMap }, 'Karte und Fotos teilen')));
 }
 function pick(id) { if (id === st.entity) return; st = { entity: id, items: [], queue: [], synced: 0 }; saveState(); sync(true); }
@@ -347,7 +391,7 @@ $('pickJson').addEventListener('change', async e => {
       // Fotos liegen nur auf diesem Handy: behalten, wo das Feld gleich geblieben ist.
       for (const f of c.fields) { const o = cfg.fields.find(x => x.id === f.id); f.photo = !!(o && o.photo); f.stamp = o ? o.stamp : 0; }
       for (const o of cfg.fields) if (!c.fields.some(f => f.id === o.id)) N.deletePhoto(o.id);
-      c.extra = c.extra || cfg.extra || ''; cfg = c; L.upgradeTemplate(cfg, G); saveCfg(); walk = null; saveWalk();
+      c.extra = c.extra || cfg.extra || ''; if (!raw.favs) c.favs = favs(); cfg = c; L.upgradeTemplate(cfg, G); saveCfg(); walk = null; saveWalk();
       sig = raw.signals ? s : L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Karte geladen.');
     });
   } catch (x) { toast(x instanceof SyntaxError ? 'Das ist keine Regalkarte.' : x.message); }

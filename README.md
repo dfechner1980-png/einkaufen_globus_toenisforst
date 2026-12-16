@@ -3,6 +3,7 @@
 Android-App, die eine Einkaufsliste aus Home Assistant holt und nach dem Laufweg im Markt sortiert. Gekühltes kommt als eigene Runde ans Ende.
 
 - **Liste:** jede `todo`-Liste aus Home Assistant, zum Beispiel aus Google Notizen über „Google Keep Sync“
+- **Favoriten:** Standardartikel merken und vor dem Einkauf mit einem Klick auf die Liste setzen
 - **Offline:** Abhaken und Hinzufügen gehen ohne Empfang und werden später übertragen
 - **Regalkarte:** Abteilungen haben Regalfelder mit Inhalt, Höhe und Foto, daraus ergibt sich der Fundort
 - **Rundgang:** führt Schritt für Schritt durch den Markt und legt Laufweg, Regalfelder und Fotos an

@@ -90,6 +90,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000); shot("12_liste"); pg.locator(".name", has_text="Putenfleisch").click(); shot("13_artikel"); click("Abbrechen"); click("Marktplan"); pg.wait_for_timeout(200); shot("14_plan"); click("Ganz zeigen"); pg.wait_for_timeout(200); shot("15_ganz"); pg.evaluate("onBack()")
     click("Einstellungen"); pg.fill("#extra", "Mia"); pg.locator("#extra").blur(); pg.locator("#extra").scroll_into_view_if_needed(); shot("16_zusatz"); pg.evaluate("onBack()")
     pg.fill("#newItem", "Brot Mia"); click("Dazu"); assert "Glutenfrei-Regal" in pg.inner_text("main")
+    # Favoriten: merken, vorbereiten, mit einem Klick eintragen
+    pg.locator(".name", has_text="Sprite").click(); click("Als Favorit merken"); pg.get_by_role("button", name="Favorit", exact=True).wait_for(); click("Abbrechen")
+    click("Einkauf vorbereiten"); click("Zahnpasta zu den Favoriten")
+    for x in ("2 x Milch", "Eier", "Butter"): pg.fill("#newFav", x); click("Merken")
+    click("Butter diesmal weglassen"); assert "2 Artikel" in pg.inner_text("#addFavs"); shot("17_vorbereiten"); pg.click("#addFavs"); until("mock.items.filter(i=>['2 x Milch','Eier'].includes(i.summary)).length===2"); pg.wait_for_timeout(300); calm()
+    assert pg.evaluate("mock.items.filter(i=>i.summary==='Butter').length") == 0 and pg.evaluate("mock.items.filter(i=>i.summary==='Sprite').length") == 1
+    click("Eier abhaken"); pg.wait_for_timeout(300); calm(); click("Einkauf vorbereiten"); click("Butter diesmal weglassen"); pg.click("#addFavs"); pg.wait_for_timeout(400); calm()
+    assert pg.evaluate("mock.items.filter(i=>i.summary==='Eier').map(i=>i.status).join()") == "needs_action"; shot("18_liste")
+    click("Einkauf vorbereiten"); click("Butter aus den Favoriten nehmen"); assert pg.locator("#addFavs").is_disabled(); pg.evaluate("onBack()")
     for _ in range(3): hear({"zz:01": -50, "zz:02": -50, "zz:03": -50})
     assert pg.locator(".here").count() == 0
     pg.emulate_media(color_scheme="dark"); shot("6_dunkel"); assert not errs, errs; print("Oberfläche: alles in Ordnung")

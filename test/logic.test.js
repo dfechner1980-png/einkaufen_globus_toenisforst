@@ -128,3 +128,9 @@ test('Namenszusatz führt ins Glutenfrei-Regal, Käse ins Kühlregal gegenüber'
   c.items['brot mia'] = { dept: 'brot', field: null }; assert.equal(L.deptOf('Brot Mia', c), 'brot');
   assert.equal(L.checkConfig(JSON.parse(JSON.stringify(c))).extra, 'Mia'); assert.equal(L.applyTemplate(c, G).extra, 'Mia');
 });
+
+test('Favoriten: nichts doppelt, Abgehaktes wird wieder geöffnet', () => {
+  const p = L.planFavs(['2 x Milch', 'Brot', 'Eier', 'brot'], [{ uid: 'a', name: 'Milch', done: false }, { uid: 'b', name: 'Brot', done: true }]);
+  assert.deepEqual(p.there, ['2 x Milch']); assert.deepEqual(p.reopen.map(i => i.uid), ['b']); assert.deepEqual(p.add, ['Eier']);
+  const c = L.newConfig(); c.favs = ['Brot', '']; assert.deepEqual(L.checkConfig(JSON.parse(JSON.stringify(c))).favs, ['Brot']); assert.deepEqual(L.applyTemplate(c, G).favs, ['Brot', '']);
+});

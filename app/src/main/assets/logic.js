@@ -158,7 +158,7 @@
       if (k === '__proto__' || !v) continue;
       items[k] = { dept: v.dept ? id(v.dept) : null, field: v.field ? id(v.field) : null, height: height(v.height), note: s(v.note, 120) };
     }
-    return { version: 1, template: Number(o.template) || 0, extra: s(o.extra, 80), depts, items, fields };
+    return { version: 1, template: Number(o.template) || 0, extra: s(o.extra, 80), favs: (Array.isArray(o.favs) ? o.favs : []).slice(0, 300).map(x => s(x, 120)).filter(Boolean), depts, items, fields };
   }
 
   /** Legt noch nicht übertragene Änderungen über den Stand vom Server. */
@@ -225,7 +225,7 @@
   function applyTemplate(old, tpl) {
     const copy = x => JSON.parse(JSON.stringify(x)), t = new Set(tpl.fields.map(f => f.id)), d = new Set(tpl.depts.map(x => x.id));
     const photo = f => { const o = old.fields.find(x => x.id === f.id); return o && o.photo ? { photo: true, stamp: o.stamp } : {}; };
-    return { version: 1, template: tpl.version, extra: old.extra || '', items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
+    return { version: 1, template: tpl.version, extra: old.extra || '', favs: [...(old.favs || [])], items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
       fields: [...old.fields.filter(f => !t.has(f.id)).map(copy), ...copy(tpl.fields).map(f => ({ ...f, ...photo(f) }))] };
   }
 
@@ -242,6 +242,18 @@
     return true;
   }
 
-  root.Logic = { upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  /** Was passiert mit den gewählten Favoriten: schon offen = nichts, abgehakt = wieder öffnen, sonst neu eintragen. */
+  function planFavs(names, list) {
+    const out = { add: [], reopen: [], there: [] }, seen = new Set();
+    for (const name of names) {
+      const n = norm(name); if (seen.has(n)) continue; seen.add(n);
+      if (list.some(i => !i.done && norm(i.name) === n)) { out.there.push(name); continue; }
+      const old = list.find(i => i.done && !i.local && i.name === name);
+      if (old) out.reopen.push(old); else out.add.push(name);
+    }
+    return out;
+  }
+
+  root.Logic = { planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);
