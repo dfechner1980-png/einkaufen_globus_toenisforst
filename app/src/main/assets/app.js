@@ -41,7 +41,7 @@ let sig = read('sig', {}), walk = read('walk', null), prefs = read('prefs', { lo
 let radio = null, votes = [], here = null;
 let view = 'list', busy = false, again = false, error = '', editDept = null;
 const keep = (k, v) => { if (!N.save(k, JSON.stringify(v))) toast('Speichern hat nicht geklappt.'); };
-const saveCfg = () => keep('cfg', cfg), saveState = () => keep('state', st);
+const saveCfg = () => { keep('cfg', cfg); planTouch(); }, saveState = () => keep('state', st);
 const account = () => { try { return JSON.parse(N.account()); } catch { return {}; } };
 const learn = (name, patch) => { const k = L.norm(name); cfg.items[k] = { ...cfg.items[k], ...patch }; saveCfg(); };
 
@@ -104,7 +104,7 @@ async function sync(full) {
   busy = false; refresh();
   if (again) { again = false; sync(false); }
 }
-window.onAppResume = () => { listen(); sync(true); };
+window.onAppResume = () => { listen(); sync(true); planSync(); };
 setInterval(() => { if (!document.hidden && view === 'list') sync(false); }, 60000);
 
 /* ---------- Aktionen ---------- */
@@ -125,7 +125,7 @@ function addItem(name) {
 
 /* ---------- Ansichten ---------- */
 const placeText = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.height, p.note].filter(Boolean).join(', ');
-function go(v) { view = v; closeSheet(); render(); scrollTo(0, 0); listen(); }
+function go(v) { if (v === 'list' && view !== 'list') setTimeout(planSync, 300); view = v; closeSheet(); render(); scrollTo(0, 0); listen(); }
 window.onBack = () => {
   if (!$('sheet').hidden) { closeSheet(); return true; }
   if (view === 'shelf') { go('route'); return true; }
@@ -218,6 +218,59 @@ function putFavs(names) {
   }
   for (const name of p.add) st.queue.push({ type: 'add', local: 'neu-' + uid(), name });
   saveState(); go('list'); toast(n === 1 ? '1 Artikel hinzugefügt.' : `${n} Artikel hinzugefügt.`); sync(false);
+}
+
+/* ---------- Abgleich mit der Web-App zu Hause ---------- */
+const Y = window.Sync;
+let pdoc = read('plandoc', {}), pinfo = read('planinfo', { id: '', at: 0, have: {} }), planBusy = false, planT;
+const planHave = (id, stamp) => { pinfo.have[id] = stamp; keep('planinfo', pinfo); };
+const plan = (method, path, body) => new Promise(r => { const id = ++reqId; pending[id] = r; N.planRequest(id, method, path, body ? JSON.stringify(body) : ''); });
+const planFoto = (up, f) => new Promise(r => { const id = ++reqId; pending[id] = r; N.planPhoto(id, up, f.id, String(f.stamp)); });
+/** Nach jeder Änderung: Zeitstempel setzen und bald abgleichen. */
+function planTouch() {
+  if (!N.planner() || !pinfo.id) return;
+  Y.stamp(pdoc, cfg, Date.now() + (pinfo.skew || 0), G); keep('plandoc', pdoc);
+  clearTimeout(planT); planT = setTimeout(planSync, 1500);
+}
+// Nur übernehmen, wenn gerade nichts bearbeitet wird, sonst ginge Getipptes verloren.
+const planIdle = () => view === 'list' && $('sheet').hidden;
+async function planSync(loud) {
+  if (!N.planner() || planBusy || (!loud && !planIdle())) return '';
+  planBusy = true;
+  try {
+    const h0 = await plan('GET', '/api/hello'); if (h0.status !== 200) return 'Die Web-App ist gerade nicht erreichbar.';
+    const hello = JSON.parse(h0.body); if (hello.app !== 'einkauf' || typeof hello.id !== 'string') return 'Unter dieser Adresse läuft nicht die Einkaufs-Web-App.';
+    if (pinfo.id && pinfo.id !== hello.id) return 'Unter dieser Adresse läuft eine andere Web-App. Verbinde sie in den Einstellungen neu.';
+    if (!pinfo.id) {
+      // Erste Verbindung: Eigenes mitbringen, Unverändertes aus der Vorlage verdrängt nichts.
+      if (!cfg.template) { cfg = L.applyTemplate(cfg, G); keep('cfg', cfg); }
+      pdoc = Y.stamp({}, cfg, Date.now(), G); pinfo = { id: hello.id, at: 0, have: Object.fromEntries(cfg.fields.filter(f => f.photo).map(f => [f.id, f.stamp])) };
+      keep('plandoc', pdoc); keep('planinfo', pinfo);
+    }
+    const r = await plan('POST', '/api/sync', { entries: pdoc }); if (r.status !== 200) return 'Der Abgleich mit der Web-App ist fehlgeschlagen.';
+    if (!loud && !planIdle()) return '';
+    const d = JSON.parse(r.body); pdoc = Y.merge(pdoc, d.entries); pinfo.skew = d.now - Date.now(); pinfo.at = Date.now();
+    const next = Y.toCfg(pdoc, G), changed = Y.canon(Y.flat(next)) !== Y.canon(Y.flat(cfg));
+    cfg = next; sig = L.checkSignals(sig, cfg); keep('cfg', cfg); keep('sig', sig); keep('plandoc', pdoc); keep('planinfo', pinfo);
+    if (changed) refresh();
+    const ids = new Set(cfg.fields.map(f => f.id));
+    for (const id in pinfo.have) if (!ids.has(id)) { N.deletePhoto(id); delete pinfo.have[id]; }
+    let got = false;
+    for (const f of cfg.fields) {
+      if (!f.photo) continue;
+      const mine = pinfo.have[f.id] === f.stamp;
+      if (mine && d.photos[f.id] !== f.stamp) await planFoto(true, f);
+      else if (!mine && d.photos[f.id] === f.stamp && (await planFoto(false, f)).status === 200) { planHave(f.id, f.stamp); got = true; }
+    }
+    keep('planinfo', pinfo); if (got) refresh();
+    return 'ok';
+  } catch { return 'Der Abgleich mit der Web-App ist fehlgeschlagen.'; } finally { planBusy = false; }
+}
+async function planConnect() {
+  const url = $('planUrl').value.trim(), old = N.planner(), err = N.setPlanner(url); if (err) return toast(err);
+  if (N.planner() !== old) { pinfo = { id: '', at: 0, have: {} }; pdoc = {}; keep('planinfo', pinfo); keep('plandoc', pdoc); }
+  if (!url) { render(); return toast('Abgleich abgeschaltet.'); }
+  toast('Verbinde …'); const r = await planSync(true); render(); toast(r === 'ok' ? 'Mit der Web-App verbunden.' : r || 'Ein Abgleich läuft schon.');
 }
 
 /* Marktplan */
@@ -346,7 +399,7 @@ $('pickPhoto').addEventListener('change', async e => {
     const c = h('canvas', { width: Math.round(b.width * k), height: Math.round(b.height * k) });
     c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
     if (!N.savePhoto(f.id, c.toDataURL('image/jpeg', 0.82).split(',')[1])) throw 0;
-    f.photo = true; f.stamp = Date.now(); saveCfg(); render(); fieldSheet(f);
+    f.photo = true; f.stamp = Date.now(); planHave(f.id, f.stamp); saveCfg(); render(); fieldSheet(f);
   } catch { toast('Das Bild konnte nicht gelesen werden.'); }
 });
 
@@ -360,6 +413,9 @@ function renderSetup() {
     h('p', { className: 'hint' }, 'Den Token erstellst du in Home Assistant in deinem Profil unter „Sicherheit“. Er wird verschlüsselt nur auf diesem Handy gespeichert.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', id: 'connect', onclick: connect }, 'Verbinden'), a.ready && h('button', { className: 'btn del', onclick: () => confirmSheet('Zugang entfernen?', 'Adresse und Token werden von diesem Handy gelöscht. Noch nicht übertragene Änderungen gehen verloren.', 'Entfernen', () => { N.clearAccount(); st = { entity: '', items: [], queue: [], synced: 0 }; found = null; error = ''; saveState(); closeSheet(); render(); }) }, 'Zugang entfernen')),
     ...(found || st.entity ? [h('label', { htmlFor: 'ent' }, 'Einkaufsliste'), h('select', { id: 'ent', onchange: e => pick(e.target.value) }, (found || [{ id: st.entity, name: st.entity }]).map(x => h('option', { value: x.id, selected: x.id === st.entity }, x.name)))] : []),
+    h('h2', {}, 'Web-App zu Hause'), h('label', { htmlFor: 'planUrl' }, 'Adresse'), h('input', { type: 'url', id: 'planUrl', value: N.planner(), placeholder: 'http://192.168.1.5:8098', autocapitalize: 'none' }),
+    h('p', { className: 'hint' }, N.planner() && pinfo.at ? `Zuletzt abgeglichen: ${new Date(pinfo.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} Uhr.` : 'Gleicht Favoriten, Fundorte und Fotos ab, sobald du im WLAN zu Hause bist. Adresse leeren schaltet es ab.'),
+    h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: planConnect }, N.planner() ? 'Jetzt abgleichen' : 'Verbinden')),
     h('h2', {}, 'Glutenfrei-Regal'), h('label', { htmlFor: 'extra' }, 'Namenszusatz'),
     h('input', { type: 'text', id: 'extra', value: cfg.extra || '', maxLength: 80, autocomplete: 'off', onchange: e => { cfg.extra = e.target.value.trim(); saveCfg(); toast('Gespeichert.'); } }),
     h('p', { className: 'hint' }, 'Artikel mit diesem Namen dahinter, zum Beispiel Brot, Cornflakes oder Nudeln, sucht die App im Glutenfrei-Regal. Käse mit dem Namen sucht sie im Kühlregal gegenüber. Mehrere Namen mit Komma trennen.'),
@@ -466,7 +522,7 @@ function newField(dept) {
 function captureField() { const f = newField(walk.dept); walk.field = f.id; saveWalk(); startPlace(); go('walk'); N.takePhoto(f.id); }
 window.onPhoto = (id, how) => {
   const f = cfg.fields.find(x => x.id === id);
-  if (how === 'ok' && f) { f.photo = true; f.stamp = Date.now(); saveCfg(); if (view === 'walk' && walk && walk.field === id) render(); }
+  if (how === 'ok' && f) { f.photo = true; f.stamp = Date.now(); planHave(f.id, f.stamp); saveCfg(); if (view === 'walk' && walk && walk.field === id) render(); }
   else if (how === 'fehler') toast('Das Foto konnte nicht gespeichert werden.');
   else if (how === 'keine') toast('Auf diesem Handy wurde keine Kamera-App gefunden.');
 };
@@ -542,5 +598,5 @@ function shareMap() {
 }
 window.onShareFailed = () => toast('Teilen hat nicht geklappt.');
 
-if (L.upgradeTemplate(cfg, G)) saveCfg();
-render(); listen(); sync(true);
+if (L.upgradeTemplate(cfg, G)) keep('cfg', cfg);
+render(); listen(); sync(true); planSync();

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Einkauf planen</title><link rel="stylesheet" href="web.css"></head>
+<body>
+<header><h1>Einkauf planen</h1><span id="state" role="status"></span><button id="refresh" class="sec">Aus Google Notizen holen</button><button id="setup" class="sec">Einstellungen</button></header>
+<main>
+<section id="colFav" aria-labelledby="hFav"><h2 id="hFav">Was wir immer holen</h2><div id="favs"></div></section>
+<section id="colList" aria-labelledby="hList"><h2 id="hList">Einkaufsliste</h2>
+<form id="add"><input id="names" list="known" autocomplete="off" maxlength="2000" aria-label="Artikel hinzufügen" placeholder="Artikel hinzufügen, mehrere mit Komma"><button>Dazu</button></form><datalist id="known"></datalist><div id="list"></div></section>
+<section id="colPlan" aria-labelledby="hPlan"><h2 id="hPlan">Weg durch den Markt</h2><div id="plan"></div><div id="detail"></div></section>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script src="logic.js"></script><script src="globus.js"></script><script src="sync.js"></script><script src="web.js"></script>
+</body></html>

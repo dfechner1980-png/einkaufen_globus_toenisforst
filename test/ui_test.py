@@ -9,7 +9,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 MOCK = """
 window.mock={store:{},acc:{url:'',ready:false},online:true,calls:[],n:3,photos:{},items:[['a','Sprite'],['b','Zahnpasta'],['c','Putenfleisch']].map(([uid,summary])=>({uid,summary,status:'needs_action'}))};
-window.Native={load:k=>mock.store[k]||'',save:(k,v)=>(mock.store[k]=v,true),account:()=>JSON.stringify(mock.acc),
+window.Native={planner:()=>'',setPlanner:()=>'',load:k=>mock.store[k]||'',save:(k,v)=>(mock.store[k]=v,true),account:()=>JSON.stringify(mock.acc),
 setAccount:(u,t)=>{if(!u.startsWith('https://'))return 'Die Adresse muss mit https:// beginnen.';mock.acc={url:u,ready:true};return ''},clearAccount:()=>mock.acc={url:'',ready:false},
 savePhoto:(i,b)=>(mock.photos[i]=b,true),deletePhoto:i=>{delete mock.photos[i]},signalsAllowed:()=>!!mock.sig,askSignals:()=>setTimeout(()=>{mock.sig=true;window.onSignalPermission(true)},10),scan:(on,fast)=>{mock.scan=[on,fast]},takePhoto:id=>setTimeout(()=>{if(mock.cam===false)return window.onPhoto(id,'abbruch');mock.photos[id]='x';window.onPhoto(id,'ok')},20),share:(m,p,t)=>{mock.shared=[JSON.parse(m),JSON.parse(p),t]},exportFile:(n,t)=>{mock.exported=t;window.onExport(true)},
 request:(id,m,p,b)=>setTimeout(()=>{b=b?JSON.parse(b):{};mock.calls.push([p,b]);if(!mock.online)return onResponse(id,0,'');let r=[];
@@ -31,8 +31,8 @@ with sync_playwright() as p:
         raise AssertionError("Zeit abgelaufen: " + js)
     click = lambda t: pg.get_by_role("button", name=t, exact=True).click()
     calm = lambda: until("!document.querySelector('.state')?.textContent.includes('läuft') && JSON.parse(mock.store.state).queue.length===0")
-    click("Verbinden"); pg.fill("#url", "http://x"); click("Verbinden"); assert "https" in pg.inner_text("#toast")
-    pg.fill("#url", "https://ha.example"); pg.fill("#tok", "abc"); click("Verbinden")
+    click("Verbinden"); pg.fill("#url", "http://x"); pg.click("#connect"); assert "https" in pg.inner_text("#toast")
+    pg.fill("#url", "https://ha.example"); pg.fill("#tok", "abc"); pg.click("#connect")
     pg.wait_for_selector("text=Putenfleisch"); pg.wait_for_timeout(3200)
     names = lambda: pg.locator(".row .name b").all_inner_texts()
     assert names() == ["Zahnpasta", "Sprite", "Putenfleisch"], names()

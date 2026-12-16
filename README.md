@@ -27,3 +27,21 @@ Zugangsdaten, Fotos, Messwerte und die eigene Regalkarte bleiben auf dem Handy u
 ## APK
 
 GitHub baut bei jedem Push auf `main` und legt die neueste APK im Branch `apk` ab. Für eine signierte APK braucht das Repository die Secrets `SIGNING_KEY_B64` und `SIGNING_PASSWORD`. Ohne sie ist die APK unsigniert.
+
+## Web-App zum Planen (Docker)
+
+Läuft auf einem eigenen Server im Heimnetz und hat **keine Anmeldung**. Deshalb nicht über Portfreigabe oder Reverse Proxy ins Internet stellen.
+
+```
+docker run -d --name einkauf-planung --restart unless-stopped \
+  -p 8098:8098 -v /mnt/user/appdata/einkauf:/data \
+  ghcr.io/dfechner1980-png/einkaufen_globus_toenisforst:latest
+```
+
+Unraid-Vorlage: `unraid/einkauf-planung.xml`, gehört nach `/boot/config/plugins/dockerMan/templates-user/`.
+
+- Die Liste liest und ändert die Web-App direkt in Home Assistant. Adresse und Token stehen in `/data/zugang.json` und werden nie an den Browser ausgeliefert.
+- Favoriten, Fundorte, Regalkarte und Fotos gleicht das Handy im WLAN zu Hause ab. Bei jedem Eintrag gewinnt die neuere Änderung.
+- Vor der ersten Änderung am Tag entsteht eine Sicherung, sieben bleiben liegen.
+
+Tests: `node --test test/*.test.js`, `python3 test/ui_test.py`, `python3 test/server_test.py`

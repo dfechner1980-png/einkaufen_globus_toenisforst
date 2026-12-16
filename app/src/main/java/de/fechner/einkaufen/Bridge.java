@@ -24,6 +24,8 @@ final class Bridge {
     private final SharedPreferences data;
     private final SecretStore secrets;
     private final ExecutorService net = Executors.newSingleThreadExecutor();
+    // Eigener Faden: Unterwegs ist die Web-App nicht da, das darf die Liste nicht ausbremsen.
+    private final ExecutorService planNet = Executors.newSingleThreadExecutor();
 
     Bridge(MainActivity a) {
         act = a;
@@ -31,7 +33,7 @@ final class Bridge {
         secrets = new SecretStore(a);
     }
 
-    void shutdown() { net.shutdown(); }
+    void shutdown() { net.shutdown(); planNet.shutdown(); }
 
     static File photoFile(Context c, String id) {
         if (!id.matches("[A-Za-z0-9_-]{1,40}")) return null;
@@ -99,6 +101,94 @@ final class Bridge {
                 out = String.valueOf(e.getClass().getSimpleName());
             } finally { if (c != null) c.disconnect(); }
             act.js("window.onResponse(" + id + "," + status + "," + JSONObject.quote(out) + ")");
+        });
+    }
+
+    /** Adresse der Web-App: https, oder http im Heimnetz. Sonst null. */
+    static String plannerBase(String url) {
+        try {
+            URI u = new URI(url.trim());
+            String h = u.getHost(), s = u.getScheme();
+            if (h == null || u.getUserInfo() != null) return null;
+            h = h.toLowerCase();
+            boolean home = h.matches("(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}")
+                    || !h.contains(".") && !h.contains(":") || h.matches(".*\\.(local|lan|home|internal|home\\.arpa|fritz\\.box)");
+            if (!"https".equalsIgnoreCase(s) && !("http".equalsIgnoreCase(s) && home)) return null;
+            return s.toLowerCase() + "://" + h + (u.getPort() > 0 ? ":" + u.getPort() : "");
+        } catch (Exception e) { return null; }
+    }
+
+    /** Leerer Rueckgabewert = gespeichert, sonst Fehlertext. Leere Adresse schaltet den Abgleich ab. */
+    @JavascriptInterface public String setPlanner(String url) {
+        String base = url.trim().isEmpty() ? "" : plannerBase(url);
+        if (base == null) return "Die Adresse ist ungültig. Beispiel: http://192.168.1.5:8098";
+        data.edit().putString("planner", base).commit();
+        return "";
+    }
+
+    @JavascriptInterface public String planner() { return data.getString("planner", ""); }
+
+    private HttpURLConnection plan(String method, String path) throws Exception {
+        String base = plannerBase(data.getString("planner", ""));
+        if (base == null || !path.startsWith("/api/")) throw new IllegalStateException("keine Adresse");
+        HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(2500);
+        c.setReadTimeout(20000);
+        c.setRequestMethod(method);
+        c.setRequestProperty("X-Einkauf", "1");
+        return c;
+    }
+
+    @JavascriptInterface public void planRequest(final int id, final String method, final String path, final String body) {
+        planNet.execute(() -> {
+            int status = 0;
+            String out = "";
+            HttpURLConnection c = null;
+            try {
+                c = plan(method, path);
+                if ("POST".equals(method)) {
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+                }
+                int code = c.getResponseCode();
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                out = in == null ? "" : new String(readAll(in), StandardCharsets.UTF_8);
+                status = code;
+            } catch (Exception ignored) {
+            } finally { if (c != null) c.disconnect(); }
+            act.js("window.onResponse(" + id + "," + status + "," + JSONObject.quote(out) + ")");
+        });
+    }
+
+    /** Ein Foto zur Web-App schicken (up) oder von dort holen. */
+    @JavascriptInterface public void planPhoto(final int id, final boolean up, final String field, final String stamp) {
+        planNet.execute(() -> {
+            int status = 0;
+            HttpURLConnection c = null;
+            try {
+                File f = photoFile(act, field);
+                if (f == null || !stamp.matches("\\d{1,15}")) throw new IllegalArgumentException();
+                c = plan(up ? "PUT" : "GET", "/api/photo/" + field + (up ? "?stamp=" + stamp : ""));
+                if (up) {
+                    byte[] b = readAll(new java.io.FileInputStream(f));
+                    c.setDoOutput(true);
+                    c.setFixedLengthStreamingMode(b.length);
+                    c.setRequestProperty("Content-Type", "image/jpeg");
+                    c.getOutputStream().write(b);
+                    status = c.getResponseCode();
+                } else if (c.getResponseCode() == 200) {
+                    byte[] b = readAll(c.getInputStream());
+                    if (b.length < 4 || b.length > 8_000_000 || (b[0] & 0xff) != 0xff || (b[1] & 0xff) != 0xd8) throw new IllegalStateException();
+                    f.getParentFile().mkdirs();
+                    File t = new File(f.getPath() + ".neu");
+                    try (FileOutputStream o = new FileOutputStream(t)) { o.write(b); }
+                    if (t.renameTo(f)) status = 200;
+                }
+            } catch (Exception ignored) {
+            } finally { if (c != null) c.disconnect(); }
+            act.js("window.onResponse(" + id + "," + status + ",'')");
         });
     }
 
