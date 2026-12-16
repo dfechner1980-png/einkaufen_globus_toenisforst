@@ -12,7 +12,10 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -57,7 +60,7 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         inhalt.setOrientation(LinearLayout.VERTICAL);
         inhalt.setGravity(Gravity.CENTER);
         int rand = Math.round(getResources().getDisplayMetrics().widthPixels * 0.09f);
-        inhalt.setPadding(rand, dp(26), rand, dp(40));
+        inhalt.setPadding(rand, dp(20), rand, dp(40));
         rolle.addView(inhalt, new FrameLayout.LayoutParams(-1, -2));
         ring = new Ring(this);
         wurzel.addView(rolle, new FrameLayout.LayoutParams(-1, -1));
@@ -159,8 +162,9 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
             if (e.kannZurueck()) zurueck();
             return;
         }
-        text(r.kalt ? "Kühlrunde: " + r.name : r.name, 15, r.kalt ? BLAU : GRUEN, true, 0);
-        if (!r.info.isEmpty()) text(r.info, 13, GRAU, false, 1);
+        if (r.kalt) text("Kühlrunde", 12, GRAU, false, 0);
+        schmal(text(r.name, 15, r.kalt ? BLAU : GRUEN, true, 0));
+        if (!r.info.isEmpty()) schmal(text(r.info, 13, GRAU, false, 1));
         for (Einkauf.Artikel a : r.artikel) zeile(a, r.artikel.size() == 1);
         if (!ablage.war("verschoben")) text("Lange drücken: später", 12, GRAU, false, 6);
         if (e.kannZurueck()) zurueck();
@@ -187,6 +191,16 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         p.topMargin = dp(oben);
         inhalt.addView(v, p);
         return v;
+    }
+
+    /** Oben ist das runde Display schmaler. */
+    private void schmal(TextView v) { v.setPadding(dp(16), 0, dp(16), 0); }
+
+    /** Krone: greift, wenn die Liste die Drehung nicht selbst verarbeitet hat. */
+    @Override public boolean onGenericMotionEvent(MotionEvent v) {
+        if (v.getAction() != MotionEvent.ACTION_SCROLL || !v.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) return super.onGenericMotionEvent(v);
+        rolle.scrollBy(0, Math.round(-v.getAxisValue(MotionEvent.AXIS_SCROLL) * ViewConfiguration.get(this).getScaledVerticalScrollFactor()));
+        return true;
     }
 
     private void zeile(Einkauf.Artikel a, boolean gross) {

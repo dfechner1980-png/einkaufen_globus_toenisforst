@@ -17,14 +17,14 @@ PY
   if [ -z "$X" ]; then echo "FEHLT: $1"; FEHLER=1; return; fi
   if [ "$2" = lang ]; then adb shell input swipe $X $Y $X $Y 900; else adb shell input tap $X $Y; fi; sleep 1
 }
-auf; shot 1_leer; adb shell am force-stop $P
+auf; shot 1_leer; adb shell dumpsys input | grep -i rotary | head -5; adb shell am force-stop $P
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb push test/uhr_liste.xml /data/local/tmp/einkauf.xml
 adb shell "run-as $P mkdir -p shared_prefs; cat /data/local/tmp/einkauf.xml | run-as $P sh -c 'cat > shared_prefs/einkauf.xml'"
 auf; shot 2_einzeln
 tipp "Brot Mia"; shot 3_milchwand
 tipp "Müllermilch"; shot 4_abgehakt
-adb shell input roller scroll 0 -3; adb shell input rotaryencoder scroll -- -3; shot 5_krone
+adb shell input 2>&1 | grep -iA4 'rotary\|scroll'; adb shell input rotaryencoder scroll --axis SCROLL,-3; shot 5_krone
 adb shell am force-stop $P; auf; shot 6_neustart
 tipp "Actimel" lang; shot 7_spaeter
 adb shell input keyevent HOME; shot 8_zifferblatt
