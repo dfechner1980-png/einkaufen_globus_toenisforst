@@ -94,9 +94,9 @@ test('Rundgang bestimmt die Reihenfolge, Unbesuchtes bleibt dahinter', () => {
 
 const G = require('../app/src/main/assets/globus.js');
 test('Globus-Vorlage: Gelerntes und Eigenes bleibt, Vermutetes ist markiert', () => {
-  const old = mitFeld(); old.depts.push({ id: 'eigen', name: 'Eigene', cool: false }); old.items['dinos vanessa'] = { dept: 'tk', field: null };
+  const old = mitFeld(); old.depts.push({ id: 'eigen', name: 'Eigene', cool: false }); old.items['dinos mia'] = { dept: 'tk', field: null };
   const c = L.checkConfig(L.applyTemplate(old, G));
-  assert.equal(c.template, G.version); assert.ok(c.depts.some(d => d.id === 'eigen')); assert.ok(c.fields.some(f => f.id === 'k4')); assert.equal(L.deptOf('Dinos Vanessa', c), 'tk');
+  assert.equal(c.template, G.version); assert.ok(c.depts.some(d => d.id === 'eigen')); assert.ok(c.fields.some(f => f.id === 'k4')); assert.equal(L.deptOf('Dinos Mia', c), 'tk');
   const n = L.applyTemplate(L.newConfig(), G), p = x => L.placeOf(x, n);
   assert.equal(p('Milch').field.id, 'g_milch'); assert.ok(!p('Milch').guess); assert.equal(p('Streukäse').field.id, 'g_reibe'); assert.ok(p('Streukäse').guess);
   assert.equal(p('Putenfleisch').field.id, 'g_gefl'); assert.ok(p('Putenfleisch').guess); assert.equal(p('Buttermilch').field.id, 'g_drink'); assert.equal(p('Salami').field.id, 'g_salami'); assert.equal(p('Aufschnitt Daniel').field.id, 'g_wurst');
@@ -118,4 +118,13 @@ test('Glutenfrei: Zuordnung und Ergänzung einer älteren Vorlage ohne Verlust',
   assert.deepEqual(c.depts.map(d => d.id).filter(x => x !== 'glutenfrei'), order); assert.equal(c.depts[c.depts.findIndex(d => d.id === 'glutenfrei') - 1].id, 'backen');
   assert.equal(c.fields.find(f => f.id === 'g_milch').content.alle, 'Eigenes');
   const p = L.placeOf('Dinos Mia', c); assert.equal(p.field.id, 'g_gluten'); assert.ok(!p.guess);
+});
+
+test('Namenszusatz führt ins Glutenfrei-Regal, Käse ins Kühlregal gegenüber', () => {
+  const c = L.applyTemplate(L.newConfig(), G); assert.equal(L.placeOf('Brot Mia', c).field.id, 'g_baeck');
+  c.extra = 'Mia'; const f = n => (L.placeOf(n, c) || { field: {} }).field.id;
+  for (const n of ['Brot Mia', 'Kellogs Mia', 'Dinos Mia', 'Nudeln Mia']) assert.equal(f(n), 'g_gluten', n);
+  assert.equal(f('Käse Mia'), 'g_veg'); assert.equal(L.deptOf('Käse Mia', c), 'feinkost'); assert.equal(f('Brot'), 'g_baeck'); assert.equal(f('Salami Mia'), 'g_salami');
+  c.items['brot mia'] = { dept: 'brot', field: null }; assert.equal(L.deptOf('Brot Mia', c), 'brot');
+  assert.equal(L.checkConfig(JSON.parse(JSON.stringify(c))).extra, 'Mia'); assert.equal(L.applyTemplate(c, G).extra, 'Mia');
 });

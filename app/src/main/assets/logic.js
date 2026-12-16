@@ -77,11 +77,21 @@
     return best ? best.d : null;
   }
 
+  /** Artikel mit einem Namenszusatz (cfg.extra, z. B. „Brot Mia“) stehen im Glutenfrei-Regal, Käse im Kühlregal gegenüber. */
+  function extraOf(name, cfg) {
+    const words = String(cfg.extra || '').split(/[,;]/).map(norm).filter(Boolean), t = norm(name).split(' ');
+    if (!words.length || !t.some(x => words.includes(x))) return null;
+    const c = classify(t.filter(x => !words.includes(x)).join(' ') || '-');
+    const r = c === 'kaese' ? ['feinkost', 'g_veg'] : !c || ['brot', 'fruehstueck', 'vorrat', 'backen', 'glutenfrei'].includes(c) ? ['glutenfrei', 'g_gluten'] : null;
+    return r && cfg.depts.some(d => d.id === r[0]) ? { dept: r[0], field: cfg.fields.find(f => f.id === r[1] && f.dept === r[0]) } : null;
+  }
   const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat' };
   /** Abteilung eines Artikels: Gelerntes geht immer vor. */
   function deptOf(name, cfg) {
     const l = cfg.items[norm(name)];
-    const has = id => cfg.depts.some(d => d.id === id), id = (l && l.dept) || classify(name);
+    const has = id => cfg.depts.some(d => d.id === id), x = l && l.dept ? null : extraOf(name, cfg);
+    if (x) return x.dept;
+    const id = (l && l.dept) || classify(name);
     // Ältere Karten kennen die feineren Abteilungen noch nicht.
     return has(id) ? id : has(OLD[id]) ? OLD[id] : null;
   }
@@ -93,6 +103,8 @@
       const f = cfg.fields.find(x => x.id === l.field);
       if (f) return { field: f, height: l.height || '', note: l.note || '', source: 'gemerkt' };
     }
+    const x = l && l.dept ? null : extraOf(name, cfg);
+    if (x) return x.field ? { field: x.field, height: '', note: '', source: 'Namenszusatz' } : null;
     const dept = deptOf(name, cfg);
     let best = null;
     for (const f of cfg.fields) {
@@ -146,7 +158,7 @@
       if (k === '__proto__' || !v) continue;
       items[k] = { dept: v.dept ? id(v.dept) : null, field: v.field ? id(v.field) : null, height: height(v.height), note: s(v.note, 120) };
     }
-    return { version: 1, template: Number(o.template) || 0, depts, items, fields };
+    return { version: 1, template: Number(o.template) || 0, extra: s(o.extra, 80), depts, items, fields };
   }
 
   /** Legt noch nicht übertragene Änderungen über den Stand vom Server. */
@@ -213,7 +225,7 @@
   function applyTemplate(old, tpl) {
     const copy = x => JSON.parse(JSON.stringify(x)), t = new Set(tpl.fields.map(f => f.id)), d = new Set(tpl.depts.map(x => x.id));
     const photo = f => { const o = old.fields.find(x => x.id === f.id); return o && o.photo ? { photo: true, stamp: o.stamp } : {}; };
-    return { version: 1, template: tpl.version, items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
+    return { version: 1, template: tpl.version, extra: old.extra || '', items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
       fields: [...old.fields.filter(f => !t.has(f.id)).map(copy), ...copy(tpl.fields).map(f => ({ ...f, ...photo(f) }))] };
   }
 

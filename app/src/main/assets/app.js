@@ -316,6 +316,9 @@ function renderSetup() {
     h('p', { className: 'hint' }, 'Den Token erstellst du in Home Assistant in deinem Profil unter „Sicherheit“. Er wird verschlüsselt nur auf diesem Handy gespeichert.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', id: 'connect', onclick: connect }, 'Verbinden'), a.ready && h('button', { className: 'btn del', onclick: () => confirmSheet('Zugang entfernen?', 'Adresse und Token werden von diesem Handy gelöscht. Noch nicht übertragene Änderungen gehen verloren.', 'Entfernen', () => { N.clearAccount(); st = { entity: '', items: [], queue: [], synced: 0 }; found = null; error = ''; saveState(); closeSheet(); render(); }) }, 'Zugang entfernen')),
     ...(found || st.entity ? [h('label', { htmlFor: 'ent' }, 'Einkaufsliste'), h('select', { id: 'ent', onchange: e => pick(e.target.value) }, (found || [{ id: st.entity, name: st.entity }]).map(x => h('option', { value: x.id, selected: x.id === st.entity }, x.name)))] : []),
+    h('h2', {}, 'Glutenfrei-Regal'), h('label', { htmlFor: 'extra' }, 'Namenszusatz'),
+    h('input', { type: 'text', id: 'extra', value: cfg.extra || '', maxLength: 80, autocomplete: 'off', onchange: e => { cfg.extra = e.target.value.trim(); saveCfg(); toast('Gespeichert.'); } }),
+    h('p', { className: 'hint' }, 'Artikel mit diesem Namen dahinter, zum Beispiel Brot, Cornflakes oder Nudeln, sucht die App im Glutenfrei-Regal. Käse mit dem Namen sucht sie im Kühlregal gegenüber. Mehrere Namen mit Komma trennen.'),
     h('h2', {}, 'Position im Markt (Versuch)'),
     h('label', { className: 'switch' }, h('input', { type: 'checkbox', id: 'loc', checked: prefs.locate, onchange: e => { if (e.target.checked && !N.signalsAllowed()) { e.target.checked = false; wantLocate = true; N.askSignals(); } else setLocate(e.target.checked); } }), 'In der Liste zeigen, wo ich vermutlich bin'),
     h('p', { className: 'hint' }, Object.keys(sig).length ? `Signale von ${Object.keys(sig).length} Stellen sind gemessen. Gesucht wird nur, solange die Liste offen ist.` : 'Dafür musst du beim Rundgang zuerst Signale messen.'),
@@ -344,7 +347,7 @@ $('pickJson').addEventListener('change', async e => {
       // Fotos liegen nur auf diesem Handy: behalten, wo das Feld gleich geblieben ist.
       for (const f of c.fields) { const o = cfg.fields.find(x => x.id === f.id); f.photo = !!(o && o.photo); f.stamp = o ? o.stamp : 0; }
       for (const o of cfg.fields) if (!c.fields.some(f => f.id === o.id)) N.deletePhoto(o.id);
-      cfg = c; L.upgradeTemplate(cfg, G); saveCfg(); walk = null; saveWalk();
+      c.extra = c.extra || cfg.extra || ''; cfg = c; L.upgradeTemplate(cfg, G); saveCfg(); walk = null; saveWalk();
       sig = raw.signals ? s : L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Karte geladen.');
     });
   } catch (x) { toast(x instanceof SyntaxError ? 'Das ist keine Regalkarte.' : x.message); }

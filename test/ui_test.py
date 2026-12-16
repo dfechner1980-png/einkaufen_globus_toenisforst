@@ -88,6 +88,8 @@ with sync_playwright() as p:
     assert "Getränke" in pg.locator("h2", has=pg.locator(".here")).inner_text(); assert "Feld 1, mitte" in pg.inner_text("main"); pg.wait_for_timeout(4000); shot("11_position")
     click("Übernehmen"); pg.locator("#sheet").get_by_role("button", name="Übernehmen", exact=True).click(); assert pg.locator(".note").count() == 0
     pg.wait_for_timeout(4000); shot("12_liste"); pg.locator(".name", has_text="Putenfleisch").click(); shot("13_artikel"); click("Abbrechen"); click("Marktplan"); pg.wait_for_timeout(200); shot("14_plan"); click("Ganz zeigen"); pg.wait_for_timeout(200); shot("15_ganz"); pg.evaluate("onBack()")
+    click("Einstellungen"); pg.fill("#extra", "Mia"); pg.locator("#extra").blur(); pg.locator("#extra").scroll_into_view_if_needed(); shot("16_zusatz"); pg.evaluate("onBack()")
+    pg.fill("#newItem", "Brot Mia"); click("Dazu"); assert "Glutenfrei-Regal" in pg.inner_text("main")
     for _ in range(3): hear({"zz:01": -50, "zz:02": -50, "zz:03": -50})
     assert pg.locator(".here").count() == 0
     pg.emulate_media(color_scheme="dark"); shot("6_dunkel"); assert not errs, errs; print("Oberfläche: alles in Ordnung")
