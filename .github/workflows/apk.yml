@@ -36,14 +36,15 @@ jobs:
             app/build/outputs/apk/release/*.apk
             wear/build/outputs/apk/release/*.apk
           if-no-files-found: error
-      - name: APK im Branch „apk“ ablegen (immer nur die neueste)
-        if: github.ref == 'refs/heads/main'
+      - name: APK im Branch „apk“ ablegen (andere Zweige: „apk-test“), immer nur die neueste
+        env:
+          ZIEL: ${{ github.ref == 'refs/heads/main' && 'apk' || 'apk-test' }}
         run: |
           mkdir "$RUNNER_TEMP/out" && cp app/build/outputs/apk/release/*.apk wear/build/outputs/apk/release/*.apk "$RUNNER_TEMP/out/"
-          cd "$RUNNER_TEMP/out" && git init -q -b apk
+          cd "$RUNNER_TEMP/out" && git init -q -b "$ZIEL"
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
           git add . && git commit -qm "Build ${{ github.run_number }} aus ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
   web:
     runs-on: ubuntu-latest
     permissions:
