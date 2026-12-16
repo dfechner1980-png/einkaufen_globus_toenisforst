@@ -60,6 +60,76 @@
   };
   for (const f of F) pos[f[0]] = f[4];
   const fields = F.map(([id, dept, name, info, , c]) => ({ id, dept, name, info, photo: false, stamp: 0, content: { alle: c.alle || '', oben: c.oben || '', mitte: c.mitte || '', unten: c.unten || '' } }));
-  root.Globus = { version: 2, depts, fields, pos, box: [56, 362, 1722, 870] };
+  // Möbel: Kennung, Art, x, y, Breite, Höhe, Beschriftung, dazu: size, sub, side, n = Regalmeter (negativ = quer)
+  const B = [
+    ['b_socken', 'haus', 1362, 374, 180, 18, 'Strümpfe, Socken', { side: 'unten', size: 14 }],
+    ['b_toast', 'lebens', 1172, 374, 188, 18, 'Abgepacktes Brot, Toast', { side: 'unten', size: 14 }],
+    ['b_gebaeck', 'lebens', 812, 438, 220, 16, 'Brot und Gebäck', { side: 'unten', size: 13 }],
+    ['b_fisch', 'kuehl', 648, 374, 108, 20, 'Fischtheke', { side: 'unten', size: 15 }],
+    ['b_theke', 'fleisch', 318, 374, 326, 20, 'Fleisch- und Wursttheke', { side: 'unten', size: 13 }],
+    ['b_truhe1', 'fleisch', 384, 416, 56, 11], ['b_truhe2', 'fleisch', 452, 416, 56, 11], ['b_truhe3', 'fleisch', 520, 416, 56, 11], ['b_truhe4', 'fleisch', 588, 416, 56, 11],
+    ['b_eier', 'lebens', 214, 374, 100, 18, 'Eier', { side: 'unten', size: 15 }],
+    ['b_hmilch', 'lebens', 112, 374, 100, 18, 'H-Milch', { side: 'unten', size: 15 }],
+    ['b_reibe', 'kuehl', 68, 400, 20, 70, 'Reibekäse', { side: 'rechts', size: 11 }],
+    ['b_feta', 'kuehl', 68, 470, 20, 70, 'Feta, Mozz.', { side: 'rechts', size: 11 }],
+    ['b_frisch', 'kuehl', 68, 540, 20, 66, 'Frischkäse', { side: 'rechts', size: 11 }],
+    ['b_damen', 'drog', 68, 690, 18, 130, 'Damenhygiene', { side: 'rechts', size: 13 }],
+    ['b_klo', 'drog', 68, 822, 18, 130, 'Toilettenpapier', { side: 'rechts', size: 13 }],
+    ['b_aktion', 'kuehl', 122, 446, 160, 150, 'Käse, Aktionskörbe', { size: 15, sub: 'genauer Aufbau offen' }],
+    ['b_weich', 'kuehl', 128, 640, 156, 18, 'Weichkäse · Stück · Aufschnitt', { side: 'oben', size: 10 }],
+    ['b_drog', 'drog', 128, 664, 156, 330, 'Körperpflege, Drogerie', { size: 17, n: -11 }],
+    ['b_baby', 'drog', 176, 944, 108, 50, 'Baby', { size: 15 }],
+    ['b_milch', 'kuehl', 310, 432, 20, 238, 'Milch, Butter', { size: 13 }],
+    ['b_jogh', 'kuehl', 330, 432, 20, 238, 'Joghurt, Sahne', { size: 13 }],
+    ['b_wurst', 'kuehl', 384, 432, 28, 238, 'Wurst, Aufschnitt', { size: 14 }],
+    ['b_sushi', 'lebens', 436, 436, 46, 172, 'Sushi-Insel', { size: 15, sub: 'Sushi, Sojasoße' }],
+    ['b_aktion2', 'haus', 440, 628, 38, 40, 'Aktion', { size: 10 }],
+    ['b_fifein', 'kuehl', 506, 432, 28, 112, 'Fischfeinkost', { size: 12 }],
+    ['b_veg', 'kuehl', 506, 544, 28, 126, 'Vegetarisch', { size: 14 }],
+    ['b_gefl', 'fleisch', 556, 432, 46, 74, 'Geflügel', { size: 14 }],
+    ['b_palette', 'haus', 558, 513, 42, 18, 'Paletten', { size: 9 }],
+    ['b_gluten', 'lebens', 563, 546, 32, 124, 'Trockenregal, Glutenfrei', { size: 12 }],
+    ['b_torte', 'tk', 624, 432, 30, 238, 'Torten, Eis', { size: 14 }],
+    ['b_pizza', 'tk', 684, 432, 32, 100, 'Fleisch, Pizza', { size: 12 }],
+    ['b_tk', 'tk', 684, 560, 32, 110, 'weitere TK', { size: 12 }],
+    ['b_tkgem', 'tk', 742, 432, 32, 100, 'TK-Gemüse', { size: 13 }],
+    ['b_pommes', 'tk', 742, 560, 32, 110, 'Kartoffeln', { size: 13 }],
+    ['b_vorrat', 'lebens', 810, 490, 220, 180, 'Vorratsschrank', { size: 19, sub: 'Nudeln, Soßen, Konserven, Ketchup', n: 5 }],
+    ['b_frueh', 'lebens', 1044, 440, 256, 112, 'Frühstück', { size: 20, sub: 'Kaffee, Tee, Müsli', n: -4 }],
+    ['b_suess', 'lebens', 1044, 562, 256, 108, 'Süßwaren', { size: 20, sub: 'Schokolade, Kekse', n: -4 }],
+    ['b_wein', 'trinken', 1342, 440, 178, 230, 'Wein und Spirituosen', { n: -8 }],
+    ['b_wein2', 'trinken', 1540, 440, 18, 232],
+    ['b_haus1', 'haus', 332, 724, 400, 90, 'Haushaltswaren', { size: 19, sub: 'Geschirr, Küche', n: 8 }],
+    ['b_haus2', 'haus', 746, 724, 190, 90, 'Haushaltswaren', { size: 17, n: 4 }],
+    ['b_textil', 'haus', 950, 724, 160, 90, 'Textilien', { size: 19 }],
+    ['b_spiel', 'haus', 1124, 724, 188, 90, 'Spielwaren', { size: 19, n: 4 }],
+    ['b_deko', 'haus', 332, 866, 168, 48, 'Deko, Kerzen', { size: 15 }],
+    ['b_glas', 'haus', 512, 866, 200, 48, 'Geschirr, Gläser', { size: 15 }],
+    ['b_tier', 'tier', 332, 932, 290, 62, 'Tiernahrung', { size: 19, n: 7 }],
+    ['b_elektro', 'haus', 726, 866, 236, 108, 'Elektro', { size: 20, n: 5 }],
+    ['b_schreib', 'haus', 976, 866, 200, 108, 'Schenken und Schreiben', { size: 17, n: 4 }],
+    ['b_saison', 'haus', 1190, 866, 122, 108, 'Aktion, Saison', { size: 17 }],
+    ['b_obst1', 'obst', 1342, 724, 178, 180, 'Obst und Gemüse', { size: 21, sub: 'Inseln' }],
+    ['b_obst2', 'obst', 1342, 944, 178, 44, 'Obst und Gemüse', { size: 15 }],
+    ['b_putz', 'drog', 112, 1088, 180, 22, 'Waschen und Putzen', { side: 'oben', size: 15 }],
+    ['b_besen', 'haus', 296, 1088, 140, 22, 'Besen, Eimer', { side: 'oben', size: 14 }],
+    ['b_zeitung', 'haus', 448, 1088, 178, 22, 'Zeitschriften', { side: 'oben', size: 15 }],
+    ['b_kuehl', 'trinken', 632, 1088, 86, 22, 'Kühlschrank', { side: 'oben', size: 13 }],
+    ['b_bezahl', 'kasse', 736, 1050, 78, 60, 'Zahlstation', { size: 13 }],
+    ...[0, 1, 2, 3, 4, 5].map(i => ['b_kasse' + (i + 1), 'kasse', 834 + i * 55, 1036, 42, 74]),
+    ['b_empfang', 'kasse', 1178, 1058, 118, 52, 'Empfang', { size: 16 }],
+    ['b_kartoffel', 'obst', 1372, 1088, 150, 22, 'Kartoffeln, Gemüse', { side: 'oben', size: 14 }],
+    ['b_nuss', 'obst', 1530, 900, 28, 186, 'Nüsse', { size: 13 }],
+    ['b_sirup', 'trinken', 1570, 418, 196, 16, 'Sirup, Wasser', { side: 'unten', size: 14 }],
+    ['b_saft', 'trinken', 1742, 440, 24, 235, 'Saft', { side: 'links', size: 15 }],
+    ['b_energy', 'trinken', 1742, 730, 24, 280, 'Limo, Energy, Mixer', { side: 'links', size: 14 }],
+    ['b_wasser', 'trinken', 1600, 472, 112, 196, 'Wasser', { size: 19, sub: 'Kästen', n: -5 }],
+    ['b_cola', 'trinken', 1600, 732, 112, 100, 'Cola, Limo', { size: 17, n: -3 }],
+    ['b_bier', 'trinken', 1600, 842, 112, 166, 'Bier', { size: 19, n: -5 }]
+  ];
+  const boxes = B.map(([id, kind, x, y, w, h, name = '', o = {}]) => ({ id, kind, x, y, w, h, name, sub: '', side: 'innen', size: 18, n: 0, ...o }));
+  // Abteilungen, deren Lage sich nach Möbeln richtet statt nach Regalfeldern
+  const at = { obst: ['b_obst1', 'b_obst2'], backen: ['b_vorrat'], drogerie: ['b_drog', 'b_klo'], tier: ['b_tier'] };
+  root.Globus = { version: 3, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);

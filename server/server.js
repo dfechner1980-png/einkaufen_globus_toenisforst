@@ -27,7 +27,12 @@ function backup() {
   for (const old of fs.readdirSync(DATA).filter(x => /^sicherung-.*\.json$/.test(x)).sort().slice(0, -7)) fs.unlinkSync(file(old));
 }
 const plan = readJson('planung.json', { id: crypto.randomUUID(), entries: {}, photos: {} });
-S.seed(plan.entries, G); writeJson('planung.json', plan);
+backup(); S.seed(plan.entries, G);
+for (const id in plan.photos) {
+  const e = plan.entries['field:' + id];
+  if (!e || e.del || !e.v.photo) { fs.rmSync(path.join(PHOTOS, id + '.jpg'), { force: true }); delete plan.photos[id]; }
+}
+writeJson('planung.json', plan);
 const ha = { url: '', token: '', entity: '', ...readJson('zugang.json', {}) };
 
 /* ---------- Home Assistant ---------- */
@@ -83,9 +88,11 @@ async function listOp(b) {
 
 /* ---------- Schnittstelle ---------- */
 const api = {
-  'GET /api/hello': () => ({ app: 'einkauf', id: plan.id, version: VERSION, ready: !!(ha.token && ha.entity) }),
+  'GET /api/hello': () => ({ app: 'einkauf', id: plan.id, version: VERSION, proto: S.PROTO, ready: !!(ha.token && ha.entity) }),
   'GET /api/plan': () => ({ id: plan.id, entries: plan.entries, photos: plan.photos, now: Date.now() }),
   'POST /api/sync': b => {
+    // Ältere Fassungen kennen nicht alle Angaben und würden sie löschen.
+    if (b.proto !== S.PROTO) throw new Fail(409, 'Die Web-App wurde aktualisiert. Bitte die Seite neu laden, am Handy die neue App installieren.');
     const before = S.canon(plan.entries), m = S.merge(plan.entries, S.clean(b.entries, Date.now()));
     if (S.canon(m) !== before) { S.toCfg(m, G); backup(); plan.entries = m; writeJson('planung.json', plan); }
     return { id: plan.id, entries: plan.entries, photos: plan.photos, now: Date.now() };
@@ -112,8 +119,8 @@ const api = {
     return { url: ha.url, ready: true, entity: ha.entity, lists };
   }
 };
-const STATIC = { '/': ['web/index.html', 'text/html'], '/web.js': ['web/web.js', 'text/javascript'], '/web.css': ['web/web.css', 'text/css'] };
-for (const n of ['logic.js', 'globus.js', 'sync.js']) STATIC['/' + n] = [path.join(SHARED, n), 'text/javascript'];
+const STATIC = { '/': ['web/index.html', 'text/html'], '/web.js': ['web/web.js', 'text/javascript'], '/editor.js': ['web/editor.js', 'text/javascript'], '/web.css': ['web/web.css', 'text/css'] };
+for (const n of ['logic.js', 'globus.js', 'sync.js', 'planbild.js']) STATIC['/' + n] = [path.join(SHARED, n), 'text/javascript'];
 STATIC['/plan.svg'] = [path.join(SHARED, 'plan.svg'), 'image/svg+xml'];
 
 function body(req, max) {

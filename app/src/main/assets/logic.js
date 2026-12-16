@@ -143,6 +143,16 @@
   const newConfig = () => ({ version: 1, depts: DEPTS.map(d => ({ ...d })), items: {}, fields: [] });
 
   /** Prüft eine importierte Karte und übernimmt nur bekannte Felder. */
+  /** Möbel im Marktplan: Art = [Name, Farbe]. */
+  const KINDS = { lebens: ['Lebensmittel', '#F6D9A8'], obst: ['Obst und Gemüse', '#BFE0A6'], fleisch: ['Fleisch', '#EBC1BD'], kuehl: ['Gekühlt', '#A9D3EE'], tk: ['Tiefgekühlt', '#86B4E6'],
+    trinken: ['Getränke', '#A8DCCB'], drog: ['Drogerie und Putzen', '#DCC9EA'], tier: ['Tierbedarf', '#E9D6B8'], haus: ['Haushalt, Freizeit', '#E3E1DC'], kasse: ['Kasse, Empfang', '#CFCBC2'] };
+  const SIDES = { innen: 'auf dem Regal', oben: 'darüber', unten: 'darunter', links: 'links daneben', rechts: 'rechts daneben' };
+  /** Lage im Plan [x, y, Breite, Höhe], ganze Zahlen im erlaubten Bereich, sonst null. */
+  function rect(p) {
+    if (!Array.isArray(p) || p.length !== 4 || !p.every(v => typeof v === 'number' && Number.isFinite(v))) return null;
+    const c = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)));
+    return [c(p[0], 0, 4000), c(p[1], 0, 4000), c(p[2], 8, 2000), c(p[3], 8, 2000)];
+  }
   function checkConfig(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.depts) || !o.depts.length) throw new Error('Das ist keine Regalkarte.');
     const s = (v, n) => String(v ?? '').slice(0, n);
@@ -151,14 +161,20 @@
     const depts = o.depts.map(d => ({ id: id(d.id), name: s(d.name, 60), cool: !!d.cool }));
     const fields = (Array.isArray(o.fields) ? o.fields : []).map(f => ({
       id: id(f.id), dept: id(f.dept), name: s(f.name, 40), photo: !!f.photo, stamp: Number(f.stamp) || 0,
-      info: s(f.info, 120), content: { alle: s(f.content && f.content.alle, 500), oben: s(f.content && f.content.oben, 500), mitte: s(f.content && f.content.mitte, 500), unten: s(f.content && f.content.unten, 500) }
+      info: s(f.info, 120), content: { alle: s(f.content && f.content.alle, 500), oben: s(f.content && f.content.oben, 500), mitte: s(f.content && f.content.mitte, 500), unten: s(f.content && f.content.unten, 500) },
+      ...(rect(f.pos) ? { pos: rect(f.pos) } : {})
     })).filter(f => depts.some(d => d.id === f.dept));
+    const ids = new Set();
+    const boxes = (Array.isArray(o.boxes) ? o.boxes : []).slice(0, 400).map(b => {
+      const r = rect([b.x, b.y, b.w, b.h]); if (!r || ids.has(id(b.id))) return null; ids.add(b.id);
+      return { id: b.id, kind: KINDS[b.kind] ? b.kind : 'haus', x: r[0], y: r[1], w: r[2], h: r[3], name: s(b.name, 60), sub: s(b.sub, 80), side: SIDES[b.side] ? b.side : 'innen', size: Math.min(40, Math.max(6, Number(b.size) || 18)), n: Math.max(-20, Math.min(20, Math.round(Number(b.n)) || 0)) };
+    }).filter(Boolean);
     const items = {};
     for (const [k, v] of Object.entries(o.items || {})) {
       if (k === '__proto__' || !v) continue;
       items[k] = { dept: v.dept ? id(v.dept) : null, field: v.field ? id(v.field) : null, height: height(v.height), note: s(v.note, 120) };
     }
-    return { version: 1, template: Number(o.template) || 0, extra: s(o.extra, 80), favs: (Array.isArray(o.favs) ? o.favs : []).slice(0, 300).map(x => s(x, 120)).filter(Boolean), depts, items, fields };
+    return { version: 1, template: Number(o.template) || 0, extra: s(o.extra, 80), favs: (Array.isArray(o.favs) ? o.favs : []).slice(0, 300).map(x => s(x, 120)).filter(Boolean), depts, items, fields, boxes };
   }
 
   /** Legt noch nicht übertragene Änderungen über den Stand vom Server. */
@@ -226,6 +242,7 @@
     const copy = x => JSON.parse(JSON.stringify(x)), t = new Set(tpl.fields.map(f => f.id)), d = new Set(tpl.depts.map(x => x.id));
     const photo = f => { const o = old.fields.find(x => x.id === f.id); return o && o.photo ? { photo: true, stamp: o.stamp } : {}; };
     return { version: 1, template: tpl.version, extra: old.extra || '', favs: [...(old.favs || [])], items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
+      boxes: [...copy(tpl.boxes), ...copy((old.boxes || []).filter(b => !tpl.boxes.some(x => x.id === b.id)))],
       fields: [...old.fields.filter(f => !t.has(f.id)).map(copy), ...copy(tpl.fields).map(f => ({ ...f, ...photo(f) }))] };
   }
 
@@ -237,7 +254,9 @@
       const before = tpl.depts.slice(0, i).reverse().map(x => cfg.depts.findIndex(y => y.id === x.id)).find(k => k >= 0);
       cfg.depts.splice(before === undefined ? 0 : before + 1, 0, { ...d });
     });
-    for (const f of tpl.fields) if (!cfg.fields.some(x => x.id === f.id)) cfg.fields.push(JSON.parse(JSON.stringify(f)));
+    // Seit Version 2 gab es keine neuen Felder: Was jetzt fehlt, wurde gelöscht.
+    if (cfg.template < 2) for (const f of tpl.fields) if (!cfg.fields.some(x => x.id === f.id)) cfg.fields.push(JSON.parse(JSON.stringify(f)));
+    if (cfg.template < 3) cfg.boxes = JSON.parse(JSON.stringify(tpl.boxes));
     cfg.template = tpl.version;
     return true;
   }
@@ -254,6 +273,6 @@
     return out;
   }
 
-  root.Logic = { planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

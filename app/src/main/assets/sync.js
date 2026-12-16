@@ -4,18 +4,21 @@
 (function (root) {
   const L = root.Logic || require('./logic.js');
   const canon = v => v && typeof v === 'object' ? Array.isArray(v) ? '[' + v.map(canon).join() + ']' : '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join() + '}' : JSON.stringify(v ?? null);
-  const KEY = /^(?:(?:fav|item|field|dept):[^\n]{1,140}|order|forder|extra)$/;
+  /** Wird erhöht, sobald ältere Fassungen neue Angaben beim Abgleich verlieren würden. */
+  const PROTO = 2;
+  const KEY = /^(?:(?:fav|item|field|dept|box|pos):[^\n]{1,140}|order|forder|extra)$/;
 
   function flat(cfg) {
     const c = L.checkConfig(cfg), o = {};
     for (const f of c.favs) o['fav:' + L.norm(f).slice(0, 130)] = f;
     for (const [k, v] of Object.entries(c.items)) o['item:' + k.slice(0, 130)] = v;
-    for (const f of c.fields) o['field:' + f.id] = f;
+    for (const { pos, ...f } of c.fields) { o['field:' + f.id] = f; if (pos) o['pos:' + f.id] = pos; }
+    for (const b of c.boxes) o['box:' + b.id] = b;
     for (const d of c.depts) o['dept:' + d.id] = d;
     o.order = c.depts.map(d => d.id); o.forder = c.fields.map(f => f.id); o.extra = c.extra;
     return o;
   }
-  const base = tpl => flat({ version: 1, depts: tpl.depts, fields: tpl.fields, items: {}, favs: [], extra: '' });
+  const base = tpl => flat({ version: 1, depts: tpl.depts, fields: tpl.fields, boxes: tpl.boxes, items: {}, favs: [], extra: '' });
 
   /** Überträgt die Änderungen aus cfg nach doc. Was noch der Vorlage entspricht, gilt als uralt und verdrängt nichts. */
   function stamp(doc, cfg, now, tpl) {
@@ -24,7 +27,7 @@
       const e = doc[k];
       if (!e || e.del || canon(e.v) !== canon(cur[k])) doc[k] = { v: cur[k], t: !e && canon(b[k]) === canon(cur[k]) ? 1 : Math.max(now, e ? e.t + 1 : 0) };
     }
-    for (const k of new Set([...Object.keys(doc), ...(first ? Object.keys(b) : [])])) if (!(k in cur) && !(doc[k] && doc[k].del)) doc[k] = { del: true, t: Math.max(now, doc[k] ? doc[k].t + 1 : 0) };
+    for (const k of new Set([...Object.keys(doc), ...(first ? Object.keys(b) : [])])) if (!(k in cur) && !(doc[k] && doc[k].del) && (!k.startsWith('box:') || cfg.template >= 3)) doc[k] = { del: true, t: Math.max(now, doc[k] ? doc[k].t + 1 : 0) };
     return doc;
   }
   /** Ergänzt Neues aus der Vorlage; Gelöschtes bleibt gelöscht. */
@@ -48,6 +51,8 @@
         else if (k.startsWith('item:')) v = Object.values(L.checkConfig({ depts: [{ id: 'x', name: 'x' }], items: { x: v } }).items)[0];
         else if (k.startsWith('dept:')) { v = L.checkConfig({ depts: [v] }).depts[0]; if (v.id !== id) continue; }
         else if (k.startsWith('field:')) { v = L.checkConfig({ depts: [{ id: v.dept, name: 'x' }], fields: [v] }).fields[0]; if (!v || v.id !== id) continue; }
+        else if (k.startsWith('box:')) { v = L.checkConfig({ depts: [{ id: 'x', name: 'x' }], boxes: [v] }).boxes[0]; if (!v || v.id !== id) continue; }
+        else if (k.startsWith('pos:')) { v = L.rect(v); if (!v) continue; }
         else if (k === 'extra') v = String(v ?? '').slice(0, 80);
         else { if (!Array.isArray(v)) continue; v = v.filter(x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x)).slice(0, 1000); }
       } catch { continue; }
@@ -64,8 +69,9 @@
     let depts = sort(get('dept:').map(x => x[1]), order);
     if (!depts.length) depts = tpl.depts;
     return L.checkConfig({ version: 1, template: tpl.version, extra: doc.extra ? doc.extra.v : '', favs: get('fav:').map(x => x[1]), depts,
-      fields: sort(get('field:').map(x => x[1]), doc.forder && doc.forder.v), items: Object.fromEntries(get('item:')) });
+      boxes: sort(get('box:').map(x => x[1]), tpl.boxes.map(b => b.id)),
+      fields: sort(get('field:').map(([id, f]) => ({ ...f, pos: doc['pos:' + id] && doc['pos:' + id].v })), doc.forder && doc.forder.v), items: Object.fromEntries(get('item:')) });
   }
-  root.Sync = { canon, flat, stamp, seed, merge, clean, toCfg };
+  root.Sync = { PROTO, canon, flat, stamp, seed, merge, clean, toCfg };
   if (typeof module !== 'undefined') module.exports = root.Sync;
 })(typeof window !== 'undefined' ? window : globalThis);

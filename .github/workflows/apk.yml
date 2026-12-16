@@ -51,14 +51,14 @@ jobs:
       - name: Logik testen
         run: node --test test/*.test.js
       - name: Image bauen
-        run: docker build --build-arg VERSION=1.4.${{ github.run_number }} -t "$IMAGE:latest" -t "$IMAGE:1.4.${{ github.run_number }}" .
+        run: docker build --build-arg VERSION=1.5.${{ github.run_number }} -t "$IMAGE:latest" -t "$IMAGE:1.5.${{ github.run_number }}" .
       - name: Container ausprobieren
         run: |
           mkdir "$RUNNER_TEMP/data"
           docker run -d --name probe -p 8098:8098 -v "$RUNNER_TEMP/data:/data" "$IMAGE:latest"
           sleep 3; docker logs probe
           curl -fsS http://127.0.0.1:8098/api/hello | tee eins; echo
-          for p in / /web.js /web.css /logic.js /globus.js /sync.js /plan.svg /api/plan; do curl -fsS -o /dev/null "http://127.0.0.1:8098$p"; done
+          for p in / /web.js /web.css /logic.js /globus.js /sync.js /planbild.js /editor.js /plan.svg /api/plan; do curl -fsS -o /dev/null "http://127.0.0.1:8098$p"; done
           test "$(docker exec probe stat -c %u /proc/1)" = 99
           test "$(stat -c %u "$RUNNER_TEMP/data/planung.json")" = 99
           docker restart probe; sleep 3
@@ -68,6 +68,6 @@ jobs:
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE:latest"
-          docker push "$IMAGE:1.4.${{ github.run_number }}"
+          docker push "$IMAGE:1.5.${{ github.run_number }}"
       - name: Ist das Image ohne Anmeldung ladbar?
         run: docker logout ghcr.io && docker manifest inspect "$IMAGE:latest" > /dev/null

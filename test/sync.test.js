@@ -22,3 +22,26 @@ test('Fremde Daten werden geprüft', () => {
   const o = S.clean({ 'fav:x': { v: 'X', t: 9e15 }, 'fav:y': { v: 5, t: 1 }, 'quatsch': { v: 1, t: 1 }, 'field:a': { v: { id: 'b', dept: 'x' }, t: 1 }, 'field:c': { v: { id: '../c', dept: 'x' }, t: 1 }, 'order': { del: true, t: 5 }, 'dept:z': null }, 1000);
   assert.deepEqual(o, { 'fav:x': { v: 'X', t: 6000 } });
 });
+
+const P = require('../app/src/main/assets/planbild.js');
+test('Verschobene Möbel nehmen ihre Regalfelder mit und überstehen den Abgleich', () => {
+  const srv = S.seed({}, G), a = start(), b = S.toCfg(srv, G), x = a.boxes.find(q => q.id === 'b_milch');
+  P.moveBox(a, G, 'b_milch', [x.x + 10, x.y, x.w, x.h * 2]);
+  assert.deepEqual(a.fields.find(f => f.id === 'g_milch').pos, [320, 432, 20, 124]); assert.ok(!a.fields.find(f => f.id === 'g_jogh').pos);
+  b.fields.find(f => f.id === 'g_milch').content.oben = 'Test'; // gleichzeitig Inhalt am anderen Gerät
+  const c = S.toCfg(S.merge(S.stamp({}, a, 1000, G), S.stamp(copy(srv), b, 2000, G)), G), f = c.fields.find(q => q.id === 'g_milch');
+  assert.deepEqual(f.pos, [320, 432, 20, 124]); assert.equal(f.content.oben, 'Test'); assert.equal(c.boxes.find(q => q.id === 'b_milch').h, 476);
+  assert.deepEqual(P.deptPos('milch', c, G), [320, 432, 30, 476].map((v, i) => i === 0 ? 320 : v));
+});
+test('Alte Regalkarte bekommt die Möbel, Gelöschtes kommt dabei nicht zurück', () => {
+  const c = start(); c.template = 2; delete c.boxes; c.fields = c.fields.filter(f => f.id !== 'g_sushi');
+  const d = S.stamp(S.seed({}, G), c, 500, G); assert.ok(!Object.entries(d).some(([k, e]) => k.startsWith('box:') && e.del));
+  assert.ok(L.upgradeTemplate(c, G)); assert.equal(c.boxes.length, G.boxes.length); assert.ok(!c.fields.some(f => f.id === 'g_sushi'));
+});
+test('Fremde Möbel und Lagen werden geprüft', () => {
+  const o = S.clean({ 'box:a': { v: { id: 'a', x: 1, y: 2, w: 1e9, h: 'x' }, t: 1 }, 'box:b': { v: { id: 'b', x: 1.4, y: 2, w: 1e9, h: 3, kind: '<b>' }, t: 1 }, 'pos:c': { v: [1, 2, null, 4], t: 1 }, 'pos:d': { v: [1, 2, 30, 40], t: 1 } }, 1000);
+  assert.deepEqual(Object.keys(o), ['box:b', 'pos:d']); assert.equal(o['box:b'].v.w, 2000); assert.equal(o['box:b'].v.kind, 'haus');
+});
+test('Jede Beschriftung der Vorlage passt auf ihr Regal', () => {
+  for (const b of G.boxes) if (b.name && b.side === 'innen') { const up = b.h > b.w * 1.5 && b.w < 90; assert.ok(P.fit(b.name, b.sub, up ? b.h : b.w, up ? b.w : b.h, b.size), b.id); }
+});

@@ -1,5 +1,5 @@
 'use strict';
-const L = window.Logic, G = window.Globus, Y = window.Sync, $ = id => document.getElementById(id);
+const L = window.Logic, G = window.Globus, Y = window.Sync, P = window.Plan, $ = id => document.getElementById(id);
 let doc = {}, cfg = null, photos = {}, list = [], off = new Set(), sel = null, skew = 0, listError = '', ready = true, pulling = false, shown = '';
 
 function h(tag, props, ...kids) {
@@ -15,10 +15,10 @@ async function call(path, body) {
 
 /* Planungsdaten: lokal ändern, stempeln, abgleichen */
 function take(r) { skew = r.now - Date.now(); doc = Y.merge(doc, r.entries); photos = r.photos; cfg = Y.toCfg(doc, G); }
-async function change(fn) { fn(cfg); Y.stamp(doc, cfg, Date.now() + skew, G); render(); try { take(await call('/api/sync', { entries: doc })); render(); } catch (e) { toast(e.message + ' Die Änderung wird später gespeichert.'); } }
+async function change(fn) { cfg = Y.toCfg(doc, G); fn(cfg); Y.stamp(doc, cfg, Date.now() + skew, G); render(); try { take(await call('/api/sync', { entries: doc, proto: Y.PROTO })); render(); return true; } catch (e) { toast(e.message + ' Die Änderung wird später gespeichert.'); return false; } }
 async function pull() {
   if (pulling) return; pulling = true;
-  try { take(await call('/api/sync', { entries: doc })); } catch { /* Anzeige kommt über die Liste */ }
+  try { take(await call('/api/sync', { entries: doc, proto: Y.PROTO })); } catch { /* Anzeige kommt über die Liste */ }
   try { if (ready) { list = (await call('/api/list')).items; listError = ''; } } catch (e) { listError = e.message; }
   pulling = false; render();
 }
@@ -33,8 +33,9 @@ function render() {
   if (!cfg) return;
   const open = list.filter(i => !i.done), done = list.filter(i => i.done);
   $('state').textContent = !ready ? 'Noch nicht mit Home Assistant verbunden.' : listError || `${open.length} offene Artikel`; $('state').className = listError || !ready ? 'bad' : '';
+  if (window.Editor) window.Editor.render();
   // Unverändertes nicht neu zeichnen, sonst verliert man beim Bedienen den Fokus.
-  const now = Y.canon([doc, list, [...off], sel, ready, photos]); if (now === shown) return; shown = now;
+  const now = Y.canon([cfg, list, [...off], sel, ready, photos]); if (now === shown) return; shown = now;
   const act2 = document.activeElement, key = act2 && act2.getAttribute('aria-label');
   renderFavs(open); renderList(open, done); renderPlan(open); renderDetail();
   if (key && !act2.isConnected) { const n = [...document.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === key); if (n) n.focus(); }
@@ -68,16 +69,10 @@ function renderList(open, done) {
   $('list').replaceChildren(...out);
 }
 function renderPlan(open) {
-  const ns = 'http://www.w3.org/2000/svg', el = (t, a, x) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
-  const [bx, by, bw, bh] = G.box, s = el('svg', { viewBox: G.box.join(' '), role: 'img', 'aria-label': 'Marktplan mit Stationen' });
-  s.append(el('image', { href: 'plan.svg', x: bx, y: by, width: bw, height: bh }));
-  L.route(open, cfg).filter(g => g.dept && G.pos[g.dept.id]).forEach((g, n) => {
-    const [x, y, w, d] = G.pos[g.dept.id];
-    s.append(el('circle', { cx: x + w / 2, cy: y + d / 2, r: 20, fill: '#c2185b', stroke: '#fff', 'stroke-width': 4 }), el('text', { x: x + w / 2, y: y + d / 2 + 8, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 700, fill: '#fff' }, n + 1));
-  });
-  const i = list.find(x => x.uid === sel), p = i && L.placeOf(i.name, cfg), at = i && ((p && G.pos[p.field.id]) || G.pos[L.deptOf(i.name, cfg)]);
-  if (at) s.append(el('rect', { x: at[0] - 5, y: at[1] - 5, width: at[2] + 10, height: at[3] + 10, rx: 6, fill: '#c2185b', 'fill-opacity': .25, stroke: '#c2185b', 'stroke-width': 5 }));
-  $('plan').replaceChildren(s);
+  const marks = L.route(open, cfg).filter(g => g.dept).map(g => P.deptPos(g.dept.id, cfg, G)).filter(Boolean).map((pos, n) => ({ pos, nr: n + 1, bare: true }));
+  const i = list.find(x => x.uid === sel), p = i && L.placeOf(i.name, cfg), at = i && (P.fieldPos(p && p.field, G) || P.deptPos(L.deptOf(i.name, cfg), cfg, G));
+  if (at) marks.push({ pos: at });
+  $('plan').replaceChildren(P.draw(cfg, G, marks));
 }
 function renderDetail() {
   const i = list.find(x => x.uid === sel); if (!i) return $('detail').replaceChildren(h('p', { className: 'hint' }, 'Klick einen Artikel an, um Platz und Abteilung zu sehen oder zu ändern.'));

@@ -240,6 +240,8 @@ async function planSync(loud) {
   try {
     const h0 = await plan('GET', '/api/hello'); if (h0.status !== 200) return 'Die Web-App ist gerade nicht erreichbar.';
     const hello = JSON.parse(h0.body); if (hello.app !== 'einkauf' || typeof hello.id !== 'string') return 'Unter dieser Adresse läuft nicht die Einkaufs-Web-App.';
+    if ((hello.proto || 1) < Y.PROTO) return 'Bitte zuerst den Docker-Container der Web-App aktualisieren.';
+    if (hello.proto > Y.PROTO) return 'Bitte zuerst diese App aktualisieren.';
     if (pinfo.id && pinfo.id !== hello.id) return 'Unter dieser Adresse läuft eine andere Web-App. Verbinde sie in den Einstellungen neu.';
     if (!pinfo.id) {
       // Erste Verbindung: Eigenes mitbringen, Unverändertes aus der Vorlage verdrängt nichts.
@@ -247,7 +249,7 @@ async function planSync(loud) {
       pdoc = Y.stamp({}, cfg, Date.now(), G); pinfo = { id: hello.id, at: 0, have: Object.fromEntries(cfg.fields.filter(f => f.photo).map(f => [f.id, f.stamp])) };
       keep('plandoc', pdoc); keep('planinfo', pinfo);
     }
-    const r = await plan('POST', '/api/sync', { entries: pdoc }); if (r.status !== 200) return 'Der Abgleich mit der Web-App ist fehlgeschlagen.';
+    const r = await plan('POST', '/api/sync', { entries: pdoc, proto: Y.PROTO }); if (r.status !== 200) return 'Der Abgleich mit der Web-App ist fehlgeschlagen.';
     if (!loud && !planIdle()) return '';
     const d = JSON.parse(r.body); pdoc = Y.merge(pdoc, d.entries); pinfo.skew = d.now - Date.now(); pinfo.at = Date.now();
     const next = Y.toCfg(pdoc, G), changed = Y.canon(Y.flat(next)) !== Y.canon(Y.flat(cfg));
@@ -274,18 +276,8 @@ async function planConnect() {
 }
 
 /* Marktplan */
-const posOf = (field, dept) => (field && G.pos[field.id]) || G.pos[dept];
-function planSvg(marks, view) {
-  const ns = 'http://www.w3.org/2000/svg', el = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-  const [bx, by, bw, bh] = G.box, s = el('svg', { viewBox: view.join(' '), role: 'img', 'aria-label': 'Marktplan' });
-  s.append(el('image', { href: 'plan.svg', x: bx, y: by, width: bw, height: bh }));
-  for (const m of marks) {
-    const [x, y, w, d] = m.pos;
-    s.append(el('rect', { x: x - 5, y: y - 5, width: w + 10, height: d + 10, rx: 6, fill: '#c2185b', 'fill-opacity': m.nr ? .12 : .3, stroke: '#c2185b', 'stroke-width': 5 }));
-    if (m.nr) s.append(el('circle', { cx: x + w / 2, cy: y + d / 2, r: 21, fill: '#c2185b', stroke: '#fff', 'stroke-width': 4 }), el('text', { x: x + w / 2, y: y + d / 2 + 9, 'text-anchor': 'middle', 'font-size': 25, 'font-weight': 700, fill: '#fff' }, m.nr));
-  }
-  return s;
-}
+const P = window.Plan, posOf = (field, dept) => P.fieldPos(field, G) || P.deptPos(dept, cfg, G);
+const planSvg = (marks, view) => P.draw(cfg, G, marks, view);
 /** Ausschnitt rund um eine Stelle, damit die Schrift auf dem Handy lesbar bleibt. */
 function planCrop(pos) {
   const [bx, by, bw, bh] = G.box, [x, y, w, d] = pos, W = Math.min(bw, Math.max(620, w + 160)), H = Math.max(W * .62, Math.min(bh, d + 80));
@@ -296,14 +288,14 @@ let planBig = true;
 function renderPlan() {
   const groups = L.route(L.overlay(st.items, st.queue).filter(i => !i.done), cfg).filter(g => g.dept);
   head('Marktplan', '', false, h('button', { className: 'btn sec', onclick: () => { planBig = !planBig; render(); } }, planBig ? 'Ganz zeigen' : 'Vergrößern'));
-  const shown = groups.filter(g => G.pos[g.dept.id]), old = document.querySelector('.plan'), left = old ? old.scrollLeft : null;
-  const box = h('div', { className: 'plan' + (planBig ? ' big' : ''), tabIndex: 0 }, planSvg(shown.map((g, i) => ({ pos: G.pos[g.dept.id], nr: i + 1 })), G.box));
+  const shown = groups.filter(g => posOf(null, g.dept.id)), old = document.querySelector('.plan'), left = old ? old.scrollLeft : null;
+  const box = h('div', { className: 'plan' + (planBig ? ' big' : ''), tabIndex: 0 }, planSvg(shown.map((g, i) => ({ pos: posOf(null, g.dept.id), nr: i + 1 })), G.box));
   $('main').replaceChildren(box, h('p', { className: 'hint' }, 'Aus Videos abgeleitet, nicht maßstäblich. Die Nummern sind deine Stationen für die offenen Artikel.'),
     h('ol', {}, shown.map(g => h('li', {}, h('b', {}, g.dept.name + ': '), g.items.map(i => i.name).join(', ')))));
   if (planBig) box.scrollLeft = left ?? box.scrollWidth;
 }
 function useTemplate() {
-  confirmSheet('Globus-Plan übernehmen?', 'Reihenfolge und Abteilungen werden ersetzt. Gemerkte Artikel, eigene Regalfelder und Fotos bleiben erhalten.', 'Übernehmen', () => {
+  confirmSheet('Globus-Plan übernehmen?', 'Reihenfolge und Abteilungen werden ersetzt, Umbauten am Marktplan zurückgesetzt. Gemerkte Artikel, eigene Regalfelder und Fotos bleiben erhalten.', 'Übernehmen', () => {
     cfg = L.applyTemplate(cfg, G); saveCfg(); sig = L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Plan übernommen.');
   });
 }

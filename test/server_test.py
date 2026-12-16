@@ -76,12 +76,35 @@ try:
         w.fill("#newFav", "Tee"); w.get_by_role("button", name="Merken", exact=True).click(); w.wait_for_timeout(300)
         ph.evaluate("S0.off=false;onAppResume()"); until(ph, "S0.up.length===1"); assert sorted(ph.evaluate("cfg.favs")) == ["Eier", "Kaffee", "Milch", "Tee"]; assert ph.evaluate("S0.up") == [[True, "g_milch", 200]]
         until(w, "!cfg.favs.includes('Butter')"); assert w.evaluate("photos.g_milch") == 1234
+        # Plan-Editor: ziehen, vergrößern, Pfeiltasten, rückgängig, Texte, Foto, neues Feld, löschen
+        w.click("#tabPlan"); w.click("#mBox"); shot(w, "22_moebel")
+        def mid(q): r = w.locator("#canvas " + q).first.bounding_box(); return r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+        def pull(q, dx, dy): x, y = mid(q); w.mouse.move(x, y); w.mouse.down(); w.mouse.move(x + dx / 2, y + dy / 2); w.mouse.move(x + dx, y + dy); w.mouse.up()
+        P0 = "(i=>{const b=cfg.boxes.find(b=>b.id===i);return b&&[b.x,b.y,b.w,b.h]})"
+        old = w.evaluate(P0 + "('b_tier')"); pull("[data-box=b_tier]", 30, -12); new = w.evaluate(P0 + "('b_tier')"); assert new[0] > old[0] + 30 and new[1] < old[1] and new[2:] == old[2:], (old, new)
+        assert w.evaluate("Plan.fieldPos(cfg.fields.find(f=>f.id==='g_tier'),Globus)") == new
+        pull("[data-grip='11']", 40, 10); big = w.evaluate(P0 + "('b_tier')"); assert big[:2] == new[:2] and big[2] > new[2] + 30 and big[3] > new[3]
+        w.focus("#canvas"); w.keyboard.press("ArrowRight"); assert w.evaluate(P0 + "('b_tier')")[0] == big[0] + 2
+        w.keyboard.press("Control+z"); w.click("#undo"); w.click("#undo"); assert w.evaluate(P0 + "('b_tier')") == old; assert w.locator("#undo").is_disabled()
+        w.fill("#bName", "Hund und Katze"); pull("[data-box=b_deko]", 0, 0); assert w.evaluate("cfg.boxes.find(b=>b.id==='b_tier').name") == "Hund und Katze" and w.input_value("#bName") == "Deko, Kerzen"
+        w.get_by_role("button", name="Regal löschen").click(); assert not w.evaluate("cfg.boxes.some(b=>b.id==='b_deko')"); w.click("#undo"); assert w.evaluate("cfg.boxes.some(b=>b.id==='b_deko')")
+        w.click("#newOne"); w.keyboard.type("Aktionstisch"); w.click("#undo"); assert w.evaluate("cfg.boxes.some(b=>b.name==='Neues Regal')"); w.fill("#bName", "Aktionstisch"); w.focus("#bKind"); w.select_option("#bKind", "obst"); assert w.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch'&&b.kind==='obst')")
+        w.click("#mField"); pull("[data-field=g_salami]", 0, 0); assert w.input_value("#fName") == "Wurstreihe, erste Türen"; w.get_by_role("button", name="Fertig").click(); w.locator("#panel .name", has_text="Tiernahrung").click(); w.fill("#c_unten", "Hundefutter"); w.wait_for_timeout(8500); assert w.input_value("#c_unten") == "Hundefutter"; w.click("#zIn"); assert w.evaluate("cfg.fields.find(f=>f.id==='g_tier').content.unten") == "Hundefutter"
+        pic = pathlib.Path(data) / "x.png"; subprocess.check_call(["python3", "-c", f"from PIL import Image;Image.new('RGB',(2400,1200),'#7a9').save('{pic}')"])
+        with w.expect_file_chooser() as fc: w.click("#photo")
+        fc.value.set_files(str(pic)); w.get_by_text("Foto gespeichert").wait_for(); w.locator(".pic img").wait_for(); until(w, "document.querySelector('.pic img').naturalWidth===1600"); shot(w, "23_feld")
+        stamp = w.evaluate("cfg.fields.find(f=>f.id==='g_tier').stamp"); assert w.evaluate("photos.g_tier") == stamp and stamp > 1e12
+        ph.evaluate("S0.up=[];onAppResume()"); until(ph, "S0.up.length===1"); assert ph.evaluate("S0.up") == [[False, "g_tier", 200]]
+        assert ph.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch')&&cfg.boxes.find(b=>b.id==='b_tier').name==='Hund und Katze'")
+        ph.evaluate("go('plan')"); ph.wait_for_timeout(200); shot(ph, "24_handyplan"); assert "Aktionstisch" in ph.inner_text(".plan"); ph.evaluate("go('list')")
+        assert req("/api/sync", b'{"entries":{}}', "POST", **X)[0] == 409  # alte App darf nichts löschen
+        w.click("#tabList")
         # Offenes Formular am Handy bleibt beim Abgleich unangetastet
         ph.evaluate("editDept='milch';go('shelf');fieldSheet(cfg.fields.find(f=>f.id==='g_butter'))"); ph.fill("#coben", "Test"); w.evaluate("setFav('Tee',false)"); w.wait_for_timeout(300); ph.evaluate("onAppResume()"); ph.wait_for_timeout(500); assert ph.evaluate("cfg.favs.includes('Tee')")
         ph.locator("#sheet").get_by_role("button", name="Speichern", exact=True).click(); ph.evaluate("go('list')"); until(ph, "!cfg.favs.includes('Tee')"); until(w, "cfg.fields.find(f=>f.id==='g_butter').content.oben==='Test'")
         assert not errs, errs
         # Neustart: alles noch da, Token nie ausgeliefert
         srv.terminate(); srv.wait(5); srv = boot(); s = json.loads(req("/api/setup")[1]); assert s["ready"] and "geheim" not in json.dumps(s); assert "fav:kaffee" in json.loads(req("/api/plan")[1])["entries"]
-        w.set_viewport_size({"width": 390, "height": 800}); w.reload(); w.locator("#list .name").first.wait_for(); assert w.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        w.set_viewport_size({"width": 390, "height": 800}); w.reload(); w.locator("#list .name").first.wait_for(); assert w.evaluate("document.documentElement.scrollWidth<=innerWidth"); w.click('#tabPlan'); w.wait_for_timeout(200); assert w.evaluate("document.documentElement.scrollWidth<=innerWidth"); assert w.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch')")
     print("Web-App und Abgleich: alles in Ordnung")
 finally: srv.terminate()
