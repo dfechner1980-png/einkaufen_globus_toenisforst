@@ -7,9 +7,10 @@ Android-App, die eine Einkaufsliste aus Home Assistant holt und nach dem Laufweg
 - **Regalkarte:** Abteilungen haben Regalfelder mit Inhalt, Höhe und Foto, daraus ergibt sich der Fundort
 - **Rundgang:** führt Schritt für Schritt durch den Markt und legt Laufweg, Regalfelder und Fotos an
 - **Position (Versuch):** schätzt die Abteilung aus WLAN-Signalen und festen Bluetooth-Beacons, nur nach Freigabe und nur bei offener App
+- **Marktplan:** Vorlage für Globus Tönisvorst mit Laufweg, Regalfeldern und Plan (`globus.js`, `plan.svg`). Vermutete Plätze sind mit Fragezeichen hinterlegt und werden als „vermutlich“ angezeigt
 - **Lernt mit:** Zuordnung und Fundort lassen sich je Artikel merken
 
-Zugangsdaten, Fotos, Messwerte und Regalkarte bleiben auf dem Handy und gehören nicht in dieses Repository.
+Zugangsdaten, Fotos, Messwerte und die eigene Regalkarte bleiben auf dem Handy und gehören nicht in dieses Repository.
 
 ## Aufbau
 

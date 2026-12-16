@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
                 return f != null && f.exists() ? new WebResourceResponse("image/jpeg", null, new FileInputStream(f)) : none;
             }
             InputStream in = getAssets().open(p);
-            String mime = p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : "text/html";
+            String mime = p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".svg") ? "image/svg+xml" : "text/html";
             return new WebResourceResponse(mime, "utf-8", in);
         } catch (Exception e) { return none; }
     }

@@ -37,3 +37,6 @@ label{display:block;margin:14px 0 4px;font-weight:600;font-size:15px}
 .here{display:inline-block;margin-left:8px;background:var(--main);color:var(--onmain);border-radius:8px;padding:2px 8px;font-size:14px}
 .sig{background:var(--coolbg);color:var(--cool);border-radius:12px;padding:10px 14px;font-size:15px}.ask{font-size:20px;font-weight:600}
 ol{padding-left:24px}li{margin:8px 0}main .photo{max-height:45vh;object-fit:contain;background:var(--card)}
+.crop svg{width:100%;display:block;border-radius:12px;border:1px solid var(--line);margin:10px 0}
+.plan{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fafaf7}.plan svg{display:block;width:100%}.plan.big svg{width:1250px}
+.note .btns{margin-top:10px}

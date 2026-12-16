@@ -38,7 +38,7 @@ with sync_playwright() as p:
     assert names() == ["Zahnpasta", "Sprite", "Putenfleisch"], names()
     assert "Kühlrunde" in pg.inner_text("main")
     # Regalfeld anlegen, Fundort kommt aus dem Inhalt
-    click("Laufweg und Regale"); shot("2_laufweg"); pg.locator(".name", has_text="Fleisch & Fisch").click(); click("Feld hinzufügen")
+    click("Laufweg und Regale"); shot("2_laufweg"); pg.locator(".name", has_text="Geflügel").click(); click("Feld hinzufügen")
     pg.fill("#cmitte", "Putenfleisch, Hähnchen")
     png = ROOT / "test/tmp.png"; png.write_bytes(pg.screenshot())
     with pg.expect_file_chooser() as fc: click("Foto wählen")
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     A = {"a1:01": -45, "a1:02": -60, "a1:03": -80}; B = {"a1:01": -80, "a1:02": -60, "a1:03": -45}
     click("Laufweg und Regale"); click("Rundgang starten"); pg.check("#withSig"); shot("7_start"); click("Los geht’s"); until("JSON.parse(mock.store.walk).signals===true")
     shot("8_wahl"); click("Getränke"); assert pg.evaluate("mock.scan") == [True, True]; hear(A); assert "gemessen" in pg.inner_text("#sigState")
-    click("Weiter zur nächsten Abteilung"); click("Obst & Gemüse"); click("Falsche Abteilung"); click("Fleisch & Fisch"); hear(B); click("Regalfeld aufnehmen")
+    click("Weiter zur nächsten Abteilung"); click("Obst & Gemüse"); click("Falsche Abteilung"); click("Geflügel"); hear(B); click("Regalfeld aufnehmen")
     pg.wait_for_selector("main img.photo"); pg.fill("#wmitte", "Rouladen"); pg.evaluate("onAppResume()"); pg.wait_for_timeout(3200)
     assert pg.input_value("#wmitte") == "Rouladen"; hear(B); shot("9_feld")
     pg.evaluate("mock.cam=false"); click("Nächstes Feld"); pg.wait_for_timeout(100); assert "Feld 3" in pg.inner_text("h1"); click("Feld verwerfen"); click("Verwerfen")
@@ -81,11 +81,13 @@ with sync_playwright() as p:
     pg.close(); pg = b.new_page(viewport={"width": 390, "height": 800}, device_scale_factor=2); pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script(MOCK + "mock.sig=true;mock.acc={url:'https://ha',ready:true};mock.store.state=JSON.stringify({entity:'todo.google_keep_einkaufsliste',items:[],queue:[],synced:0});"); pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html")
     click("Laufweg und Regale"); click("Rundgang starten"); pg.check("#withSig"); click("Los geht’s"); click("Getränke"); hear(A); click("Weiter zur nächsten Abteilung")
-    click("Fleisch & Fisch"); hear(B); click("Regalfeld aufnehmen"); pg.wait_for_selector("main img.photo"); pg.wait_for_timeout(20); hear(B); pg.fill("#wmitte", "Putenfleisch"); click("Abteilung fertig")
+    click("Geflügel"); hear(B); click("Regalfeld aufnehmen"); pg.wait_for_selector("main img.photo"); pg.wait_for_timeout(20); hear(B); pg.fill("#wmitte", "Putenfleisch"); click("Abteilung fertig")
     pg.evaluate("onBack()"); click("Rundgang fortsetzen"); click("Schritt zurück"); click("Weiter zur nächsten Abteilung"); click("Rundgang beenden"); shot("10_fertig")
-    click("Karte und Fotos teilen"); m, ph, _ = pg.evaluate("mock.shared"); assert [d["id"] for d in m["depts"][:2]] == ["getraenke", "fleisch"]; assert len(ph) == 1 and ph[0]["name"].startswith("Fleisch-und-Fisch_Feld-1_f"), ph; assert len(m["signals"]) == 3
+    click("Karte und Fotos teilen"); m, ph, _ = pg.evaluate("mock.shared"); assert [d["id"] for d in m["depts"][:2]] == ["getraenke", "gefluegel"]; assert len(ph) == 1 and ph[0]["name"].startswith("Geflügel_Feld-1_f"), ph; assert len(m["signals"]) == 3
     click("Zur Einkaufsliste"); assert pg.evaluate("mock.scan") == [True, False]; pg.wait_for_timeout(3500); hear(A); pg.wait_for_selector(".here")
     assert "Getränke" in pg.locator("h2", has=pg.locator(".here")).inner_text(); assert "Feld 1, mitte" in pg.inner_text("main"); pg.wait_for_timeout(4000); shot("11_position")
+    click("Übernehmen"); pg.locator("#sheet").get_by_role("button", name="Übernehmen", exact=True).click(); assert pg.locator(".note").count() == 0
+    pg.wait_for_timeout(4000); shot("12_liste"); pg.locator(".name", has_text="Putenfleisch").click(); shot("13_artikel"); click("Abbrechen"); click("Marktplan"); pg.wait_for_timeout(200); shot("14_plan"); click("Ganz zeigen"); pg.wait_for_timeout(200); shot("15_ganz"); pg.evaluate("onBack()")
     for _ in range(3): hear({"zz:01": -50, "zz:02": -50, "zz:03": -50})
     assert pg.locator(".here").count() == 0
     pg.emulate_media(color_scheme="dark"); shot("6_dunkel"); assert not errs, errs; print("Oberfläche: alles in Ordnung")

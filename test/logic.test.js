@@ -3,12 +3,12 @@ const assert = require('node:assert');
 const L = require('../app/src/main/assets/logic.js');
 
 const erwartet = {
-  Sprite: 'getraenke', Zahnpasta: 'drogerie', Putenfleisch: 'fleisch', Milch: 'milch', Bananen: 'obst', 'Spülmittel': 'haushalt',
+  Sprite: 'getraenke', Zahnpasta: 'drogerie', Putenfleisch: 'gefluegel', Milch: 'milch', Bananen: 'obst', 'Spülmittel': 'haushalt',
   Tomatensaft: 'getraenke', Tomaten: 'obst', Tomatenmark: 'vorrat', Kartoffelchips: 'suess', Kartoffeln: 'obst', Reis: 'vorrat', Eis: 'tk',
-  Eier: 'vorrat', Erdnussbutter: 'fruehstueck', Butter: 'milch', Buttermilch: 'milch', Kokosmilch: 'vorrat', Hafermilch: 'getraenke',
+  Eier: 'eier', Erdnussbutter: 'fruehstueck', Butter: 'milch', Buttermilch: 'milch', Kokosmilch: 'vorrat', Hafermilch: 'getraenke',
   '2 x Milch': 'milch', '500 g Hackfleisch': 'fleisch', '1 Kiste Wasser': 'getraenke', 'TK Spinat': 'tk', 'Tiefkühlpizza': 'tk',
   Hundefutter: 'tier', 'Paprikapulver': 'backen', Paprika: 'obst', Toastbrot: 'brot', Leberwurst: 'wurst', Apfelmus: 'vorrat',
-  'Küchenrolle': 'haushalt', Toilettenpapier: 'drogerie', 'Käse': 'wurst', 'Frischkäse': 'wurst', Mais: 'obst', Bier: 'getraenke',
+  'Küchenrolle': 'haushalt', Toilettenpapier: 'drogerie', 'Käse': 'kaese', 'Frischkäse': 'kaese', 'Streukäse': 'kaese', Leberkäse: 'wurst', Weingummi: 'suess', Kellogs: 'fruehstueck', Rindergehacktes: 'fleisch', 'H-Milch': 'eier', Hähnchenbrustfilet: 'gefluegel', Kartoffelsalat: 'feinkost', Käsekuchen: 'brot', Mais: 'obst', Bier: 'getraenke',
   'Pils': 'getraenke', 'Pilze': 'obst', 'Sonnencreme': 'drogerie', 'Olivenöl': 'vorrat', 'Vanilleeis': 'tk', 'Kaffee': 'fruehstueck',
   'Kaffeefilter': 'haushalt', 'Blumenkohl': 'obst', 'Fischstäbchen': 'tk', 'Crème fraîche': 'milch', 'Schokolade': 'suess', 'Weißwein': 'getraenke',
   'Schweinefleisch': 'fleisch', 'Bratwurst': 'fleisch', 'Salami Pizza': 'tk', 'Vollmilch': 'milch', 'Nudeln': 'vorrat', 'Feuchttücher': 'drogerie'
@@ -20,13 +20,13 @@ test('Mengen zählen nicht zum Namen', () => { assert.equal(L.norm('2 x Milch 3,
 test('Gekühltes kommt zuletzt, auch wenn es im Laufweg vorne steht', () => {
   const c = L.newConfig();
   c.depts.unshift(c.depts.splice(c.depts.findIndex(d => d.id === 'fleisch'), 1)[0]);
-  const r = L.route([{ name: 'Putenfleisch' }, { name: 'Sprite' }, { name: 'Zahnpasta' }, { name: 'Xylofon' }], c);
+  const r = L.route([{ name: 'Hackfleisch' }, { name: 'Sprite' }, { name: 'Zahnpasta' }, { name: 'Xylofon' }], c);
   assert.deepEqual(r.map(g => g.dept && g.dept.id), [null, 'drogerie', 'getraenke', 'fleisch']);
 });
 const mitFeld = () => {
   const c = L.newConfig();
   c.fields.push({ id: 'k1', dept: 'fleisch', name: 'K1', content: { oben: '', mitte: 'Hackfleisch', unten: '' } },
-    { id: 'k4', dept: 'fleisch', name: 'K4', content: { oben: '', mitte: 'Putenfleisch, Hähnchen', unten: '' } });
+    { id: 'k4', dept: 'gefluegel', name: 'K4', content: { oben: '', mitte: 'Putenfleisch, Hähnchen', unten: '' } });
   return c;
 };
 test('Fundort aus der Regalkarte', () => {
@@ -34,13 +34,13 @@ test('Fundort aus der Regalkarte', () => {
   assert.equal(p.field.name, 'K4'); assert.equal(p.height, 'mitte');
 });
 test('Selbst gemerkter Fundort geht vor', () => {
-  const c = mitFeld(); c.items['putenfleisch'] = { field: 'k1', height: 'unten' };
+  const c = mitFeld(); c.items['putenfleisch'] = { dept: 'fleisch', field: 'k1', height: 'unten' };
   assert.equal(L.placeOf('500 g Putenfleisch', c).field.name, 'K1');
 });
 test('Ohne Wissen kein Fundort', () => assert.equal(L.placeOf('Lachs', mitFeld()), null));
 test('Innerhalb der Abteilung in Feldreihenfolge', () => {
-  const r = L.route([{ name: 'Putenfleisch' }, { name: 'Hackfleisch' }], mitFeld());
-  assert.deepEqual(r[0].items.map(i => i.name), ['Hackfleisch', 'Putenfleisch']);
+  const r = L.route([{ name: 'Steak' }, { name: 'Hackfleisch' }], mitFeld());
+  assert.deepEqual(r[0].items.map(i => i.name), ['Hackfleisch', 'Steak']);
 });
 test('Offline-Änderungen liegen über dem Serverstand', () => {
   const l = L.overlay([{ uid: 'a', name: 'Milch', done: false }], [{ type: 'status', uid: 'a', done: true }, { type: 'add', local: 'x', name: 'Brot' }]);
@@ -90,4 +90,21 @@ test('Messwerte aus Dateien werden geprüft', () => {
 test('Rundgang bestimmt die Reihenfolge, Unbesuchtes bleibt dahinter', () => {
   const c = L.newConfig(), n = c.depts.length; L.applyWalk(c, ['getraenke', 'milch', 'obst']);
   assert.deepEqual(c.depts.slice(0, 4).map(d => d.id), ['getraenke', 'milch', 'obst', 'brot']); assert.equal(c.depts.length, n);
+});
+
+const G = require('../app/src/main/assets/globus.js');
+test('Globus-Vorlage: Gelerntes und Eigenes bleibt, Vermutetes ist markiert', () => {
+  const old = mitFeld(); old.depts.push({ id: 'eigen', name: 'Eigene', cool: false }); old.items['dinos vanessa'] = { dept: 'tk', field: null };
+  const c = L.checkConfig(L.applyTemplate(old, G));
+  assert.equal(c.template, G.version); assert.ok(c.depts.some(d => d.id === 'eigen')); assert.ok(c.fields.some(f => f.id === 'k4')); assert.equal(L.deptOf('Dinos Vanessa', c), 'tk');
+  const n = L.applyTemplate(L.newConfig(), G), p = x => L.placeOf(x, n);
+  assert.equal(p('Milch').field.id, 'g_milch'); assert.ok(!p('Milch').guess); assert.equal(p('Streukäse').field.id, 'g_reibe'); assert.ok(p('Streukäse').guess);
+  assert.equal(p('Putenfleisch').field.id, 'g_gefl'); assert.ok(p('Putenfleisch').guess); assert.equal(p('Buttermilch').field.id, 'g_drink'); assert.equal(p('Salami').field.id, 'g_salami'); assert.equal(p('Aufschnitt Daniel').field.id, 'g_wurst');
+  assert.equal(p('Rindergehacktes').field.id, 'g_truhen'); assert.equal(p('Protein-Pudding Schoko'), null); assert.equal(p('Frischkäse').field.id, 'g_frisch');
+  assert.ok(new Set(L.newConfig().depts.map(d => d.id)).size === new Set(G.depts.map(d => d.id)).size);
+  for (const f of G.fields) assert.ok(G.depts.some(d => d.id === f.dept) && G.pos[f.id], f.id);
+});
+test('Ältere Karte ohne feine Abteilungen funktioniert weiter', () => {
+  const c = L.newConfig(); c.depts = c.depts.filter(d => !['gefluegel', 'kaese', 'feinkost', 'eier'].includes(d.id));
+  assert.equal(L.deptOf('Putenfleisch', c), 'fleisch'); assert.equal(L.deptOf('Gouda', c), 'wurst');
 });

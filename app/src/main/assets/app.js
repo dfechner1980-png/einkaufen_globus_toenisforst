@@ -1,5 +1,5 @@
 'use strict';
-const L = window.Logic, N = window.Native;
+const L = window.Logic, G = window.Globus, N = window.Native;
 const $ = id => document.getElementById(id);
 
 /* ---------- kleine Helfer ---------- */
@@ -16,6 +16,7 @@ function h(tag, props, ...kids) {
 const PATHS = {
   back: 'M15 5l-7 7 7 7', sync: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
   map: 'M4 5h16v14H4zM4 12h16M10 5v14M15 5v14', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  plan: 'M9 4L3 7v13l6-3 6 3 6-3V4l-6 3-6-3zM9 4v13M15 7v13',
   check: 'M5 12l5 5 9-10', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6'
 };
 function icon(n) {
@@ -122,7 +123,7 @@ function addItem(name) {
 }
 
 /* ---------- Ansichten ---------- */
-const placeText = p => [p.field.name, p.height, p.note].filter(Boolean).join(', ');
+const placeText = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.height, p.note].filter(Boolean).join(', ');
 function go(v) { view = v; closeSheet(); render(); scrollTo(0, 0); listen(); }
 window.onBack = () => {
   if (!$('sheet').hidden) { closeSheet(); return true; }
@@ -138,7 +139,7 @@ function head(title, sub, bad, ...btns) {
 }
 function render() {
   const inp = $('newItem'), typed = inp ? inp.value : '', focus = inp && document.activeElement === inp;
-  ({ list: renderList, route: renderRoute, shelf: renderShelf, walk: renderWalk, setup: renderSetup })[view]();
+  ({ list: renderList, route: renderRoute, shelf: renderShelf, walk: renderWalk, plan: renderPlan, setup: renderSetup })[view]();
   if ($('newItem')) { $('newItem').value = typed; if (focus) $('newItem').focus(); }
 }
 function renderList() {
@@ -146,7 +147,7 @@ function renderList() {
   const all = L.overlay(st.items, st.queue), open = all.filter(i => !i.done), done = all.filter(i => i.done);
   const time = st.synced ? new Date(st.synced).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
   const sub = busy ? 'Abgleich läuft …' : error || (ready ? `${open.length} offen` + (time ? `, Stand ${time} Uhr` : '') : '');
-  head('Einkaufen', sub, !busy && error, ready && iconBtn('sync', 'Jetzt abgleichen', () => sync(true), busy), iconBtn('map', 'Laufweg und Regale', () => go('route')), iconBtn('gear', 'Einstellungen', () => go('setup')));
+  head('Einkaufen', sub, !busy && error, ready && iconBtn('sync', 'Jetzt abgleichen', () => sync(true), busy), iconBtn('plan', 'Marktplan', () => go('plan')), iconBtn('map', 'Laufweg und Regale', () => go('route')), iconBtn('gear', 'Einstellungen', () => go('setup')));
   const out = [];
   if (!ready) out.push(h('div', { className: 'empty' }, h('p', {}, 'Verbinde die App zuerst mit Home Assistant.'), h('button', { className: 'btn', onclick: () => go('setup') }, 'Verbinden')));
   else if (!open.length) out.push(h('div', { className: 'empty' }, done.length ? 'Alles im Wagen.' : 'Die Liste ist leer.'));
@@ -154,6 +155,8 @@ function renderList() {
     const d = cfg.depts.find(x => x.id === here.dept);
     if (d) out.push(h('p', { className: 'hint' }, `Du bist vermutlich bei „${d.name}“. Von dort brauchst du nichts mehr.`));
   }
+  if (cfg.template !== G.version && !prefs.noTemplate) out.push(h('div', { className: 'note' }, h('b', {}, 'Globus Tönisvorst: Laufweg und Regalplan sind da.'),
+    h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: useTemplate }, 'Übernehmen'), h('button', { className: 'btn sec', onclick: () => { prefs.noTemplate = true; keep('prefs', prefs); render(); } }, 'Nicht jetzt'))));
   let cool = false;
   for (const g of L.route(open, cfg)) {
     if (g.dept && g.dept.cool && !cool) { cool = true; out.push(h('div', { className: 'round' }, 'Kühlrunde: erst ganz zum Schluss holen')); }
@@ -173,13 +176,49 @@ function row(i, dept) {
     h('button', { className: 'name', onclick: () => itemSheet(i.name) }, h('b', {}, i.name), info));
 }
 
+/* Marktplan */
+const posOf = (field, dept) => (field && G.pos[field.id]) || G.pos[dept];
+function planSvg(marks, view) {
+  const ns = 'http://www.w3.org/2000/svg', el = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const [bx, by, bw, bh] = G.box, s = el('svg', { viewBox: view.join(' '), role: 'img', 'aria-label': 'Marktplan' });
+  s.append(el('image', { href: 'plan.svg', x: bx, y: by, width: bw, height: bh }));
+  for (const m of marks) {
+    const [x, y, w, d] = m.pos;
+    s.append(el('rect', { x: x - 5, y: y - 5, width: w + 10, height: d + 10, rx: 6, fill: '#c2185b', 'fill-opacity': m.nr ? .12 : .3, stroke: '#c2185b', 'stroke-width': 5 }));
+    if (m.nr) s.append(el('circle', { cx: x + w / 2, cy: y + d / 2, r: 21, fill: '#c2185b', stroke: '#fff', 'stroke-width': 4 }), el('text', { x: x + w / 2, y: y + d / 2 + 9, 'text-anchor': 'middle', 'font-size': 25, 'font-weight': 700, fill: '#fff' }, m.nr));
+  }
+  return s;
+}
+/** Ausschnitt rund um eine Stelle, damit die Schrift auf dem Handy lesbar bleibt. */
+function planCrop(pos) {
+  const [bx, by, bw, bh] = G.box, [x, y, w, d] = pos, W = Math.min(bw, Math.max(620, w + 160)), H = Math.max(W * .62, Math.min(bh, d + 80));
+  const lim = (v, a, b) => Math.max(a, Math.min(v, b));
+  return planSvg([{ pos }], [lim(x + w / 2 - W / 2, bx, bx + bw - W), lim(y + d / 2 - H / 2, by, Math.max(by, by + bh - H)), W, H]);
+}
+let planBig = true;
+function renderPlan() {
+  const groups = L.route(L.overlay(st.items, st.queue).filter(i => !i.done), cfg).filter(g => g.dept);
+  head('Marktplan', '', false, h('button', { className: 'btn sec', onclick: () => { planBig = !planBig; render(); } }, planBig ? 'Ganz zeigen' : 'Vergrößern'));
+  const shown = groups.filter(g => G.pos[g.dept.id]), old = document.querySelector('.plan'), left = old ? old.scrollLeft : null;
+  const box = h('div', { className: 'plan' + (planBig ? ' big' : ''), tabIndex: 0 }, planSvg(shown.map((g, i) => ({ pos: G.pos[g.dept.id], nr: i + 1 })), G.box));
+  $('main').replaceChildren(box, h('p', { className: 'hint' }, 'Aus Videos abgeleitet, nicht maßstäblich. Die Nummern sind deine Stationen für die offenen Artikel.'),
+    h('ol', {}, shown.map(g => h('li', {}, h('b', {}, g.dept.name + ': '), g.items.map(i => i.name).join(', ')))));
+  if (planBig) box.scrollLeft = left ?? box.scrollWidth;
+}
+function useTemplate() {
+  confirmSheet('Globus-Plan übernehmen?', 'Reihenfolge und Abteilungen werden ersetzt. Gemerkte Artikel, eigene Regalfelder und Fotos bleiben erhalten.', 'Übernehmen', () => {
+    cfg = L.applyTemplate(cfg, G); saveCfg(); sig = L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Plan übernommen.');
+  });
+}
+
 /* Artikel: Abteilung und Fundort */
 function itemSheet(name) {
   const p = L.placeOf(name, cfg);
   const s = { dept: L.deptOf(name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.note : '' };
   const draw = () => {
     const fields = cfg.fields.filter(f => f.dept === s.dept), f = fields.find(x => x.id === s.field);
-    openSheet(h('h2', {}, name), p && h('div', { className: 'place' }, `${placeText(p)} (${p.source})`),
+    const at = posOf(f, s.dept);
+    openSheet(h('h2', {}, name), p && h('div', { className: 'place' }, `${placeText(p)} (${p.source})`), f && f.info && h('div', { className: 'hint' }, f.info), at && cfg.template && h('div', { className: 'crop' }, planCrop(at)),
       h('label', { htmlFor: 'sDept' }, 'Abteilung'),
       h('select', { id: 'sDept', onchange: e => { s.dept = e.target.value; s.field = ''; draw(); } },
         h('option', { value: '', selected: !s.dept }, 'Bitte wählen'), cfg.depts.map(d => h('option', { value: d.id, selected: d.id === s.dept }, d.name))),
@@ -244,10 +283,10 @@ function renderShelf() {
 let photoFor = null;
 function fieldSheet(f) {
   const s = { name: f.name, ...f.content };
-  const ta = (k, t) => [h('label', { htmlFor: 'c' + k }, t), h('textarea', { id: 'c' + k, rows: 2, value: s[k], maxLength: 500, placeholder: 'z. B. Hackfleisch, Putenfleisch', oninput: e => { s[k] = e.target.value; } })];
-  const store = () => { f.name = s.name.trim() || f.name; f.content = { oben: s.oben, mitte: s.mitte, unten: s.unten }; saveCfg(); };
+  const ta = (k, t) => [h('label', { htmlFor: 'c' + k }, t), h('textarea', { id: 'c' + k, rows: 2, value: s[k] || '', maxLength: 500, placeholder: 'z. B. Hackfleisch, Putenfleisch', oninput: e => { s[k] = e.target.value; } })];
+  const store = () => { f.name = s.name.trim() || f.name; f.content = { alle: s.alle || '', oben: s.oben, mitte: s.mitte, unten: s.unten }; saveCfg(); };
   openSheet(h('h2', {}, 'Regalfeld'), h('label', { htmlFor: 'fName' }, 'Name'), h('input', { type: 'text', id: 'fName', value: s.name, maxLength: 40, oninput: e => { s.name = e.target.value; } }),
-    ta('oben', 'Das liegt oben'), ta('mitte', 'Das liegt in der Mitte'), ta('unten', 'Das liegt unten'), f.photo && h('img', { className: 'photo', src: photoUrl(f), alt: `Foto von ${f.name}` }),
+    ta('alle', 'Das liegt hier, Höhe egal'), ta('oben', 'Das liegt oben'), ta('mitte', 'Das liegt in der Mitte'), ta('unten', 'Das liegt unten'), f.photo && h('img', { className: 'photo', src: photoUrl(f), alt: `Foto von ${f.name}` }),
     h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: () => { store(); closeSheet(); render(); } }, 'Speichern'),
       h('button', { className: 'btn sec', onclick: () => { store(); photoFor = f; $('pickPhoto').value = ''; $('pickPhoto').click(); } }, f.photo ? 'Foto ersetzen' : 'Foto wählen'),
       h('button', { className: 'btn del', onclick: () => confirmSheet(`${f.name} löschen?`, 'Auch das Foto und die dort gemerkten Fundorte gehen verloren.', 'Löschen', () => {
@@ -282,7 +321,7 @@ function renderSetup() {
     h('p', { className: 'hint' }, Object.keys(sig).length ? `Signale von ${Object.keys(sig).length} Stellen sind gemessen. Gesucht wird nur, solange die Liste offen ist.` : 'Dafür musst du beim Rundgang zuerst Signale messen.'),
     Object.keys(sig).length ? h('button', { className: 'btn del', onclick: () => confirmSheet('Messwerte löschen?', 'Laufweg, Regalfelder und Fotos bleiben erhalten.', 'Löschen', () => { sig = {}; keep('sig', sig); setLocate(false); closeSheet(); render(); }) }, 'Messwerte löschen') : '',
     h('h2', {}, 'Laufweg und Regalkarte'), h('p', { className: 'hint' }, 'Die Datei enthält Laufweg, Regalfelder, gelernte Artikel und gemessene Signale. Fotos und Zugangsdaten sind nicht dabei.'),
-    h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: () => N.exportFile('regalkarte.json', mapText()) }, 'Karte sichern'), h('button', { className: 'btn sec', onclick: () => { $('pickJson').value = ''; $('pickJson').click(); } }, 'Karte laden'), cfg.fields.some(f => f.photo) && h('button', { className: 'btn sec', onclick: shareMap }, 'Karte und Fotos teilen')));
+    h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: useTemplate }, 'Globus-Plan übernehmen'), h('button', { className: 'btn sec', onclick: () => N.exportFile('regalkarte.json', mapText()) }, 'Karte sichern'), h('button', { className: 'btn sec', onclick: () => { $('pickJson').value = ''; $('pickJson').click(); } }, 'Karte laden'), cfg.fields.some(f => f.photo) && h('button', { className: 'btn sec', onclick: shareMap }, 'Karte und Fotos teilen')));
 }
 function pick(id) { if (id === st.entity) return; st = { entity: id, items: [], queue: [], synced: 0 }; saveState(); sync(true); }
 async function connect() {

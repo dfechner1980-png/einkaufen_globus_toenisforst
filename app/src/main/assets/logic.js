@@ -6,26 +6,30 @@
     ['obst', 'Obst & Gemüse'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
     ['vorrat', 'Konserven, Nudeln & Vorrat'], ['backen', 'Backen & Gewürze'], ['suess', 'Süßes & Knabbern'],
     ['drogerie', 'Drogerie'], ['haushalt', 'Haushalt & Putzen'], ['tier', 'Tierbedarf'], ['getraenke', 'Getränke'],
-    ['sonst', 'Sonstiges'],
-    ['fleisch', 'Fleisch & Fisch', 1], ['wurst', 'Wurst & Käse', 1], ['milch', 'Milchprodukte', 1], ['tk', 'Tiefkühl', 1]
+    ['eier', 'Eier & H-Milch'], ['sonst', 'Sonstiges'],
+    ['fleisch', 'Fleisch & Fisch', 1], ['gefluegel', 'Geflügel', 1], ['wurst', 'Wurst & Aufschnitt', 1], ['kaese', 'Käse', 1], ['feinkost', 'Feinkost & Vegetarisch', 1], ['milch', 'Milchprodukte', 1], ['tk', 'Tiefkühl', 1]
   ].map(([id, name, cool]) => ({ id, name, cool: !!cool }));
 
   // "=wort" passt nur als ganzes Wort (für kurze, mehrdeutige Begriffe).
   const WORDS = {
     obst: 'apfel äpfel banane birne traube orange mandarine clementine zitrone limette kiwi mango ananas melone beere erdbeere himbeere heidelbeere pfirsich nektarine pflaume kirsche avocado tomate gurke paprika salat rucola spinat kartoffel zwiebel knoblauch möhre karotte lauch porree sellerie brokkoli blumenkohl kohl kohlrabi zucchini aubergine pilz champignon radieschen ingwer spargel kürbis petersilie schnittlauch basilikum =obst gemüse suppengrün feldsalat =mais =dill fenchel =rote bete',
     brot: 'brot brötchen toast baguette croissant kuchen brezel bagel wrap tortilla zwieback knäckebrot sandwich =laugenstange',
-    fruehstueck: 'müsli cornflakes haferflocken marmelade konfitüre honig nutella nougatcreme aufstrich erdnussbutter kaffee espresso kaffeepads =tee früchtetee kakao kakaopulver cappuccino',
-    vorrat: 'nudel spaghetti pasta penne =reis milchreis basmatireis couscous linse bohne kichererbse erbsen dose passata tomatenmark ketchup mayo mayonnaise senf essig öl olivenöl soße sauce brühe suppe konserve thunfisch pesto ravioli fertiggericht kartoffelpüree knödel oliven gurkenglas gewürzgurke cornichon sauerkraut apfelmus =eier =ei tomatensoße tomatensauce =h-milch dosentomaten',
+    fruehstueck: 'müsli cornflakes kellogs kelloggs kellogg haferflocken marmelade konfitüre honig nutella nougatcreme aufstrich erdnussbutter kaffee espresso kaffeepads =tee früchtetee kakao kakaopulver cappuccino',
+    vorrat: 'nudel spaghetti pasta penne =reis milchreis basmatireis couscous linse bohne kichererbse erbsen dose passata tomatenmark ketchup mayo mayonnaise senf essig öl olivenöl soße sauce brühe suppe konserve thunfisch pesto ravioli fertiggericht kartoffelpüree knödel oliven gurkenglas gewürzgurke cornichon sauerkraut apfelmus tomatensoße tomatensauce dosentomaten',
     backen: 'mehl zucker salz pfeffer gewürz backpulver hefe vanillezucker puderzucker speisestärke paniermehl zimt curry oregano paprikapulver kuvertüre mandeln streusel vanille gelatine backmischung knoblauchpulver',
-    suess: 'schokolade keks chips gummibärchen bonbon süßigkeit riegel praline kaugummi lakritz popcorn erdnuss erdnüsse nüsse nüssen cracker salzstangen flips plätzchen lebkuchen schokoriegel reiswaffel',
+    suess: 'schokolade keks chips gummibärchen weingummi fruchtgummi bonbon süßigkeit riegel praline kaugummi lakritz popcorn erdnuss erdnüsse nüsse nüssen cracker salzstangen flips plätzchen lebkuchen schokoriegel reiswaffel',
     drogerie: 'zahnpasta zahnbürste zahncreme mundspülung shampoo duschgel seife deo creme rasierer rasierschaum windel feuchttücher tampon binden wattestäbchen toilettenpapier klopapier taschentücher taschentuch pflaster sonnencreme haarspray spülung handcreme slipeinlagen rasierklingen',
     haushalt: 'spülmittel waschmittel weichspüler reiniger putzmittel müllbeutel müllsack küchenrolle küchenpapier alufolie frischhaltefolie backpapier schwamm schwämme spülmaschinentabs spültabs geschirrspültabs entkalker kerze batterie batterien glühbirne gefrierbeutel serviette lappen filtertüten kaffeefilter klarspüler streichhölzer grillkohle',
     tier: 'hundefutter katzenfutter hundeleckerli leckerli kauknochen katzenstreu hundesnack tierfutter kotbeutel kaustange nassfutter trockenfutter',
     getraenke: 'wasser mineralwasser sprudel saft cola fanta sprite limo limonade =bier pils =wein rotwein weißwein sekt schorle eistee energydrink energy whisky wodka =gin =rum likör radler malzbier orangensaft apfelsaft tomatensaft weizenbier hafermilch sojamilch mandelmilch getränk',
-    fleisch: 'fleisch hackfleisch =hack gehacktes hähnchen hühnchen =pute putenbrust schnitzel steak gulasch braten kotelett bratwurst rind schwein lachs fisch forelle garnele filet kassler geschnetzeltes rouladen frikadelle rippchen',
-    wurst: 'wurst schinken salami käse gouda mozzarella feta parmesan aufschnitt würstchen wiener mettwurst leberwurst fleischwurst frischkäse speck bacon camembert emmentaler lyoner mortadella reibekäse streukäse',
+    fleisch: 'fleisch hackfleisch =hack gehacktes schnitzel steak gulasch braten kotelett bratwurst rind schwein lachs fisch forelle garnele filet kassler geschnetzeltes rouladen frikadelle rippchen',
+    wurst: 'wurst schinken salami aufschnitt würstchen wiener mettwurst leberwurst fleischwurst speck bacon lyoner mortadella fleischkäse leberkäse',
+    kaese: 'käse gouda mozzarella feta parmesan frischkäse camembert emmentaler reibekäse streukäse weichkäse käseaufschnitt raclette brie halloumi hirtenkäse',
+    eier: '=eier =ei hühnereier =h-milch',
+    gefluegel: 'hähnchen hühnchen geflügel =pute =huhn putenbrust putenfleisch putenschnitzel hähnchenfleisch hähnchenbrust hähnchenbrustfilet hähnchenfilet putenfilet hähnchenschnitzel hühnerfleisch geflügelfleisch putengeschnetzeltes hähnchengeschnetzeltes hähnchenschenkel',
+    feinkost: 'räucherlachs hering matjes hummus tzatziki krautsalat kartoffelsalat fleischsalat nudelsalat eiersalat sushi tofu veggie vegan vegetarisch',
     milch: 'milch butter margarine joghurt quark sahne schmand crème fraîche creme fraiche buttermilch skyr pudding kefir frischmilch saure sahne mascarpone blätterteig pizzateig kräuterbutter fruchtzwerge',
-    tk: 'tiefkühl tiefkühlpizza pizza =eis speiseeis eiscreme fischstäbchen pommes rahmspinat eiswürfel kroketten tiefkühlgemüse vanilleeis schokoeis'
+    tk: 'tiefkühl tiefkühlpizza pizza =eis speiseeis eiscreme fischstäbchen pommes nuggets rahmspinat eiswürfel kroketten tiefkühlgemüse vanilleeis schokoeis'
   };
   // Landet trotz des Wortes woanders.
   const EXACT = { kondensmilch: 'fruehstueck', kokosmilch: 'vorrat', 'saure gurken': 'vorrat', schokocreme: 'fruehstueck', 'orangen saft': 'getraenke' };
@@ -71,11 +75,13 @@
     return best ? best.d : null;
   }
 
+  const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat' };
   /** Abteilung eines Artikels: Gelerntes geht immer vor. */
   function deptOf(name, cfg) {
     const l = cfg.items[norm(name)];
-    const id = (l && l.dept) || classify(name);
-    return cfg.depts.some(d => d.id === id) ? id : null;
+    const has = id => cfg.depts.some(d => d.id === id), id = (l && l.dept) || classify(name);
+    // Ältere Karten kennen die feineren Abteilungen noch nicht.
+    return has(id) ? id : has(OLD[id]) ? OLD[id] : null;
   }
 
   /** Fundort: erst selbst gemerkt, dann aus dem Inhalt der Regalfelder. Nie geraten. */
@@ -94,10 +100,10 @@
         if (p.length < 3) continue;
         const hit = p === n || n.split(' ').includes(p) || p.split(' ').includes(n) ||
           (p.length >= 4 && n.endsWith(p)) || stem(p) === stem(n);
-        if (hit && (!best || p.length > best.len)) best = { len: p.length, field: f, height };
+        if (hit && (!best || p.length > best.len)) best = { len: p.length, field: f, height: height === 'alle' ? '' : height, guess: /\?\s*$/.test(part) };
       }
     }
-    return best ? { field: best.field, height: best.height, note: '', source: 'Regalkarte' } : null;
+    return best ? { field: best.field, height: best.height, note: '', guess: best.guess, source: 'Regalkarte' } : null;
   }
   const stem = s => s.replace(/(en|n|e|s)$/, '');
 
@@ -129,14 +135,14 @@
     const depts = o.depts.map(d => ({ id: id(d.id), name: s(d.name, 60), cool: !!d.cool }));
     const fields = (Array.isArray(o.fields) ? o.fields : []).map(f => ({
       id: id(f.id), dept: id(f.dept), name: s(f.name, 40), photo: !!f.photo, stamp: Number(f.stamp) || 0,
-      content: { oben: s(f.content && f.content.oben, 500), mitte: s(f.content && f.content.mitte, 500), unten: s(f.content && f.content.unten, 500) }
+      info: s(f.info, 120), content: { alle: s(f.content && f.content.alle, 500), oben: s(f.content && f.content.oben, 500), mitte: s(f.content && f.content.mitte, 500), unten: s(f.content && f.content.unten, 500) }
     })).filter(f => depts.some(d => d.id === f.dept));
     const items = {};
     for (const [k, v] of Object.entries(o.items || {})) {
       if (k === '__proto__' || !v) continue;
       items[k] = { dept: v.dept ? id(v.dept) : null, field: v.field ? id(v.field) : null, height: height(v.height), note: s(v.note, 120) };
     }
-    return { version: 1, depts, items, fields };
+    return { version: 1, template: Number(o.template) || 0, depts, items, fields };
   }
 
   /** Legt noch nicht übertragene Änderungen über den Stand vom Server. */
@@ -199,6 +205,14 @@
     cfg.depts = [...visited, ...cfg.depts.filter(d => !visited.includes(d))];
   }
 
-  root.Logic = { addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  /** Übernimmt die Vorlage des Marktes. Gelerntes, eigene Abteilungen, eigene Felder und Fotos bleiben. */
+  function applyTemplate(old, tpl) {
+    const copy = x => JSON.parse(JSON.stringify(x)), t = new Set(tpl.fields.map(f => f.id)), d = new Set(tpl.depts.map(x => x.id));
+    const photo = f => { const o = old.fields.find(x => x.id === f.id); return o && o.photo ? { photo: true, stamp: o.stamp } : {}; };
+    return { version: 1, template: tpl.version, items: copy(old.items), depts: [...copy(tpl.depts), ...copy(old.depts.filter(x => !d.has(x.id)))],
+      fields: [...old.fields.filter(f => !t.has(f.id)).map(copy), ...copy(tpl.fields).map(f => ({ ...f, ...photo(f) }))] };
+  }
+
+  root.Logic = { applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);
