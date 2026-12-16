@@ -100,6 +100,7 @@ test('Globus-Vorlage: Gelerntes und Eigenes bleibt, Vermutetes ist markiert', ()
   const n = L.applyTemplate(L.newConfig(), G), p = x => L.placeOf(x, n);
   assert.equal(p('Milch').field.id, 'g_milch'); assert.ok(!p('Milch').guess); assert.equal(p('Streukäse').field.id, 'g_reibe'); assert.ok(p('Streukäse').guess);
   assert.equal(p('Putenfleisch').field.id, 'g_gefl'); assert.ok(p('Putenfleisch').guess); assert.equal(p('Buttermilch').field.id, 'g_drink'); assert.equal(p('Salami').field.id, 'g_salami'); assert.equal(p('Aufschnitt Daniel').field.id, 'g_wurst');
+  assert.ok(!p('Toilettenpapier').guess); assert.ok(p('Feuchtes Toilettenpapier').guess);
   assert.equal(p('Rindergehacktes').field.id, 'g_truhen'); assert.equal(p('Protein-Pudding Schoko'), null); assert.equal(p('Frischkäse').field.id, 'g_frisch');
   assert.ok(new Set(L.newConfig().depts.map(d => d.id)).size === new Set(G.depts.map(d => d.id)).size);
   for (const f of G.fields) assert.ok(G.depts.some(d => d.id === f.dept) && G.pos[f.id], f.id);

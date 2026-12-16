@@ -100,7 +100,9 @@
         if (p.length < 3) continue;
         const hit = p === n || n.split(' ').includes(p) || p.split(' ').includes(n) ||
           (p.length >= 4 && n.endsWith(p)) || stem(p) === stem(n);
-        if (hit && (!best || p.length > best.len)) best = { len: p.length, field: f, height: height === 'alle' ? '' : height, guess: /\?\s*$/.test(part) };
+        // Genau derselbe Name schlägt jeden Teiltreffer; ein Artikel, der nur Teil eines längeren Eintrags ist, zählt am wenigsten.
+        const len = p === n || stem(p) === stem(n) ? 1000 : p.split(' ').includes(n) ? 1 : p.length;
+        if (hit && (!best || len > best.len)) best = { len, field: f, height: height === 'alle' ? '' : height, guess: /\?\s*$/.test(part) };
       }
     }
     return best ? { field: best.field, height: best.height, note: '', guess: best.guess, source: 'Regalkarte' } : null;

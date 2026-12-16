@@ -28,7 +28,7 @@ input[type=text],input[type=url],input[type=password],select,textarea{width:100%
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 label{display:block;margin:14px 0 4px;font-weight:600;font-size:15px}
 .seg{display:flex;gap:8px}.seg button{flex:1;border:1px solid var(--soft);border-radius:12px}.seg button[aria-pressed=true]{background:var(--main);color:var(--onmain);border-color:var(--main)}
-.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.fields button{border:1px solid var(--soft);border-radius:12px;padding:6px}.fields button[aria-pressed=true]{background:var(--cool);color:var(--bg);border-color:var(--cool)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.fields button{overflow-wrap:anywhere;hyphens:auto;line-height:1.2;border:1px solid var(--soft);border-radius:12px;padding:6px}.fields button[aria-pressed=true]{background:var(--cool);color:var(--bg);border-color:var(--cool)}
 #sheet{position:fixed;inset:0;background:#0008;z-index:5;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);border-radius:20px 20px 0 0;padding:18px 16px 24px;width:100%;max-width:640px;max-height:92%;overflow:auto}
 .sheet h2{font-size:20px;margin:0 0 4px}.photo{width:100%;border-radius:12px;margin-top:12px;display:block}
