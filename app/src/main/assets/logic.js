@@ -6,7 +6,7 @@
     ['obst', 'Obst & Gemüse'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
     ['vorrat', 'Konserven, Nudeln & Vorrat'], ['backen', 'Backen & Gewürze'], ['suess', 'Süßes & Knabbern'],
     ['drogerie', 'Drogerie'], ['haushalt', 'Haushalt & Putzen'], ['tier', 'Tierbedarf'], ['getraenke', 'Getränke'],
-    ['eier', 'Eier & H-Milch'], ['sonst', 'Sonstiges'],
+    ['glutenfrei', 'Glutenfrei'], ['eier', 'Eier & H-Milch'], ['sonst', 'Sonstiges'],
     ['fleisch', 'Fleisch & Fisch', 1], ['gefluegel', 'Geflügel', 1], ['wurst', 'Wurst & Aufschnitt', 1], ['kaese', 'Käse', 1], ['feinkost', 'Feinkost & Vegetarisch', 1], ['milch', 'Milchprodukte', 1], ['tk', 'Tiefkühl', 1]
   ].map(([id, name, cool]) => ({ id, name, cool: !!cool }));
 
@@ -25,6 +25,7 @@
     fleisch: 'fleisch hackfleisch =hack gehacktes schnitzel steak gulasch braten kotelett bratwurst rind schwein lachs fisch forelle garnele filet kassler geschnetzeltes rouladen frikadelle rippchen',
     wurst: 'wurst schinken salami aufschnitt würstchen wiener mettwurst leberwurst fleischwurst speck bacon lyoner mortadella fleischkäse leberkäse',
     kaese: 'käse gouda mozzarella feta parmesan frischkäse camembert emmentaler reibekäse streukäse weichkäse käseaufschnitt raclette brie halloumi hirtenkäse',
+    glutenfrei: '=dinos schär',
     eier: '=eier =ei hühnereier =h-milch',
     gefluegel: 'hähnchen hühnchen geflügel =pute =huhn putenbrust putenfleisch putenschnitzel hähnchenfleisch hähnchenbrust hähnchenbrustfilet hähnchenfilet putenfilet hähnchenschnitzel hühnerfleisch geflügelfleisch putengeschnetzeltes hähnchengeschnetzeltes hähnchenschenkel',
     feinkost: 'räucherlachs hering matjes hummus tzatziki krautsalat kartoffelsalat fleischsalat nudelsalat eiersalat sushi tofu veggie vegan vegetarisch',
@@ -52,6 +53,7 @@
   function classify(name) {
     const n = norm(name);
     if (EXACT[n]) return EXACT[n];
+    if (/glutenfrei/.test(n)) return 'glutenfrei';
     if (/(^| )pizza$/.test(n)) return 'tk';
     if (/^(tk|tiefkühl|tiefgekühlt\p{L}*|gefroren\p{L}*)(\s|-|\p{L})/u.test(n) && !/^tk\p{L}/u.test(n)) return 'tk';
     let best = null;
@@ -75,7 +77,7 @@
     return best ? best.d : null;
   }
 
-  const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat' };
+  const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat' };
   /** Abteilung eines Artikels: Gelerntes geht immer vor. */
   function deptOf(name, cfg) {
     const l = cfg.items[norm(name)];
@@ -215,6 +217,19 @@
       fields: [...old.fields.filter(f => !t.has(f.id)).map(copy), ...copy(tpl.fields).map(f => ({ ...f, ...photo(f) }))] };
   }
 
-  root.Logic = { applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  /** Ergänzt eine schon übernommene Vorlage um Neues. Reihenfolge und eigene Änderungen bleiben. */
+  function upgradeTemplate(cfg, tpl) {
+    if (!cfg.template || cfg.template >= tpl.version) return false;
+    tpl.depts.forEach((d, i) => {
+      if (cfg.depts.some(x => x.id === d.id)) return;
+      const before = tpl.depts.slice(0, i).reverse().map(x => cfg.depts.findIndex(y => y.id === x.id)).find(k => k >= 0);
+      cfg.depts.splice(before === undefined ? 0 : before + 1, 0, { ...d });
+    });
+    for (const f of tpl.fields) if (!cfg.fields.some(x => x.id === f.id)) cfg.fields.push(JSON.parse(JSON.stringify(f)));
+    cfg.template = tpl.version;
+    return true;
+  }
+
+  root.Logic = { upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

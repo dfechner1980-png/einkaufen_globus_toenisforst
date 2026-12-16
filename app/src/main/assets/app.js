@@ -155,7 +155,7 @@ function renderList() {
     const d = cfg.depts.find(x => x.id === here.dept);
     if (d) out.push(h('p', { className: 'hint' }, `Du bist vermutlich bei „${d.name}“. Von dort brauchst du nichts mehr.`));
   }
-  if (cfg.template !== G.version && !prefs.noTemplate) out.push(h('div', { className: 'note' }, h('b', {}, 'Globus Tönisvorst: Laufweg und Regalplan sind da.'),
+  if (!cfg.template && !prefs.noTemplate) out.push(h('div', { className: 'note' }, h('b', {}, 'Globus Tönisvorst: Laufweg und Regalplan sind da.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn', onclick: useTemplate }, 'Übernehmen'), h('button', { className: 'btn sec', onclick: () => { prefs.noTemplate = true; keep('prefs', prefs); render(); } }, 'Nicht jetzt'))));
   let cool = false;
   for (const g of L.route(open, cfg)) {
@@ -344,7 +344,7 @@ $('pickJson').addEventListener('change', async e => {
       // Fotos liegen nur auf diesem Handy: behalten, wo das Feld gleich geblieben ist.
       for (const f of c.fields) { const o = cfg.fields.find(x => x.id === f.id); f.photo = !!(o && o.photo); f.stamp = o ? o.stamp : 0; }
       for (const o of cfg.fields) if (!c.fields.some(f => f.id === o.id)) N.deletePhoto(o.id);
-      cfg = c; saveCfg(); walk = null; saveWalk();
+      cfg = c; L.upgradeTemplate(cfg, G); saveCfg(); walk = null; saveWalk();
       sig = raw.signals ? s : L.checkSignals(sig, cfg); keep('sig', sig); closeSheet(); render(); toast('Karte geladen.');
     });
   } catch (x) { toast(x instanceof SyntaxError ? 'Das ist keine Regalkarte.' : x.message); }
@@ -495,4 +495,5 @@ function shareMap() {
 }
 window.onShareFailed = () => toast('Teilen hat nicht geklappt.');
 
+if (L.upgradeTemplate(cfg, G)) saveCfg();
 render(); listen(); sync(true);

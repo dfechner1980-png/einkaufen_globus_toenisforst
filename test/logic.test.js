@@ -109,3 +109,13 @@ test('Ältere Karte ohne feine Abteilungen funktioniert weiter', () => {
   const c = L.newConfig(); c.depts = c.depts.filter(d => !['gefluegel', 'kaese', 'feinkost', 'eier'].includes(d.id));
   assert.equal(L.deptOf('Putenfleisch', c), 'fleisch'); assert.equal(L.deptOf('Gouda', c), 'wurst');
 });
+
+test('Glutenfrei: Zuordnung und Ergänzung einer älteren Vorlage ohne Verlust', () => {
+  assert.equal(L.classify('Dinos'), 'glutenfrei'); assert.equal(L.classify('Glutenfreies Brot'), 'glutenfrei'); assert.equal(L.classify('Brot'), 'brot');
+  const c = L.applyTemplate(L.newConfig(), G); c.template = 1; c.depts = c.depts.filter(d => d.id !== 'glutenfrei'); c.fields = c.fields.filter(f => f.id !== 'g_gluten');
+  c.depts.push(c.depts.shift()); c.fields.find(f => f.id === 'g_milch').content.alle = 'Eigenes'; const order = c.depts.map(d => d.id);
+  assert.ok(L.upgradeTemplate(c, G)); assert.ok(!L.upgradeTemplate(c, G)); assert.ok(!L.upgradeTemplate(L.newConfig(), G));
+  assert.deepEqual(c.depts.map(d => d.id).filter(x => x !== 'glutenfrei'), order); assert.equal(c.depts[c.depts.findIndex(d => d.id === 'glutenfrei') - 1].id, 'backen');
+  assert.equal(c.fields.find(f => f.id === 'g_milch').content.alle, 'Eigenes');
+  const p = L.placeOf('Dinos Mia', c); assert.equal(p.field.id, 'g_gluten'); assert.ok(!p.guess);
+});

@@ -4,7 +4,7 @@
 (function (root) {
   const depts = [
     ['getraenke', 'Getränke'], ['obst', 'Obst & Gemüse'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
-    ['suess', 'Süßes & Knabbern'], ['vorrat', 'Vorratsschrank'], ['backen', 'Backen & Gewürze'], ['eier', 'Eier & H-Milch'],
+    ['suess', 'Süßes & Knabbern'], ['vorrat', 'Vorratsschrank'], ['backen', 'Backen & Gewürze'], ['glutenfrei', 'Glutenfrei'], ['eier', 'Eier & H-Milch'],
     ['drogerie', 'Drogerie'], ['haushalt', 'Haushalt & Putzen'], ['tier', 'Tierbedarf'], ['sonst', 'Sonstiges'],
     ['kaese', 'Käse', 1], ['milch', 'Milchprodukte', 1], ['wurst', 'Wurst & Aufschnitt', 1], ['fleisch', 'Fleisch & Fisch', 1],
     ['feinkost', 'Feinkost & Vegetarisch', 1], ['gefluegel', 'Geflügel', 1], ['tk', 'Tiefkühl', 1]
@@ -22,6 +22,7 @@
     ['g_frueh', 'fruehstueck', 'Frühstück', 'hinter der Bäckerei-Ecke, vor dem Wein', [1044, 440, 256, 112], { alle: 'Kaffee, Tee, Müsli, Cornflakes?, Kellogs?' }],
     ['g_suess', 'suess', 'Süßwaren', 'am Hauptgang neben dem Frühstück', [1044, 562, 256, 108], { alle: 'Schokolade, Kekse, Weingummi?, Gummibärchen?' }],
     ['g_vorrat', 'vorrat', 'Vorratsschrank', 'gegenüber der Bäckerei', [810, 490, 220, 180], { alle: 'Nudeln, Ketchup, Konserven, Tomatensoße?, Nudelsoße, Reis?' }],
+    ['g_gluten', 'glutenfrei', 'Glutenfrei-Regal', 'am Hauptgang, hinter dem Geflügelregal', [563, 546, 32, 124], { alle: 'Glutenfrei, Glutenfreie, Glutenfreies, Schär, Dinos' }],
     ['g_hmilch', 'eier', 'H-Milch-Regal', 'Rückwand, ganz hinten links', [112, 374, 100, 18], { alle: 'H-Milch' }],
     ['g_eier', 'eier', 'Eier-Regal', 'Rückwand, links neben der Fleischtheke', [214, 374, 100, 18], { alle: 'Eier' }],
     ['g_klo', 'drogerie', 'Papierregal', 'linke Außenwand, vorne', [68, 822, 18, 130], { alle: 'Toilettenpapier, Feuchtes Toilettenpapier?' }],
@@ -54,11 +55,11 @@
   ];
   const pos = {
     getraenke: [1565, 412, 200, 690], obst: [1342, 724, 216, 386], brot: [800, 374, 560, 80], fruehstueck: [1044, 440, 256, 112], suess: [1044, 562, 256, 108],
-    vorrat: [810, 490, 220, 180], backen: [810, 490, 220, 180], eier: [112, 374, 202, 18], drogerie: [68, 664, 216, 330], haushalt: [112, 1060, 324, 50], tier: [332, 932, 290, 62],
+    vorrat: [810, 490, 220, 180], backen: [810, 490, 220, 180], eier: [112, 374, 202, 18], glutenfrei: [563, 546, 32, 124], drogerie: [68, 664, 216, 330], haushalt: [112, 1060, 324, 50], tier: [332, 932, 290, 62],
     kaese: [68, 400, 216, 258], milch: [310, 432, 40, 238], wurst: [384, 432, 28, 238], fleisch: [318, 374, 438, 54], feinkost: [436, 432, 98, 238], gefluegel: [556, 432, 46, 74], tk: [624, 432, 150, 238]
   };
   for (const f of F) pos[f[0]] = f[4];
   const fields = F.map(([id, dept, name, info, , c]) => ({ id, dept, name, info, photo: false, stamp: 0, content: { alle: c.alle || '', oben: c.oben || '', mitte: c.mitte || '', unten: c.unten || '' } }));
-  root.Globus = { version: 1, depts, fields, pos, box: [56, 362, 1722, 870] };
+  root.Globus = { version: 2, depts, fields, pos, box: [56, 362, 1722, 870] };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);
