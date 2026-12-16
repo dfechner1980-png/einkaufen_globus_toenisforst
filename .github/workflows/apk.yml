@@ -36,7 +36,7 @@ jobs:
             app/build/outputs/apk/release/*.apk
             wear/build/outputs/apk/release/*.apk
           if-no-files-found: error
-      - name: APK im Branch „apk“ ablegen (andere Zweige: „apk-test“), immer nur die neueste
+      - name: APKs im Branch „apk“ ablegen, von anderen Zweigen in „apk-test“ (immer nur die neuesten)
         env:
           ZIEL: ${{ github.ref == 'refs/heads/main' && 'apk' || 'apk-test' }}
         run: |
