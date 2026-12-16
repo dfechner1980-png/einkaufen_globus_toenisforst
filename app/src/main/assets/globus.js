@@ -62,7 +62,7 @@
   const fields = F.map(([id, dept, name, info, , c]) => ({ id, dept, name, info, photo: false, stamp: 0, content: { alle: c.alle || '', oben: c.oben || '', mitte: c.mitte || '', unten: c.unten || '' } }));
   // Möbel: Kennung, Art, x, y, Breite, Höhe, Beschriftung, dazu: size, sub, side, n = Regalmeter (negativ = quer)
   const B = [
-    ['b_socken', 'haus', 1362, 374, 180, 18, 'Strümpfe, Socken', { side: 'unten', size: 14 }],
+    ['b_socken', 'haus', 1362, 374, 180, 18, 'Tschibo', { side: 'unten', size: 14 }],
     ['b_toast', 'lebens', 1172, 374, 188, 18, 'Abgepacktes Brot, Toast', { side: 'unten', size: 14 }],
     ['b_gebaeck', 'lebens', 812, 438, 220, 16, 'Brot und Gebäck', { side: 'unten', size: 13 }],
     ['b_fisch', 'kuehl', 648, 374, 108, 20, 'Fischtheke', { side: 'unten', size: 15 }],
@@ -130,6 +130,6 @@
   const boxes = B.map(([id, kind, x, y, w, h, name = '', o = {}]) => ({ id, kind, x, y, w, h, name, sub: '', side: 'innen', size: 18, n: 0, ...o }));
   // Abteilungen, deren Lage sich nach Möbeln richtet statt nach Regalfeldern
   const at = { obst: ['b_obst1', 'b_obst2'], backen: ['b_vorrat'], drogerie: ['b_drog', 'b_klo'], tier: ['b_tier'] };
-  root.Globus = { version: 3, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
+  root.Globus = { version: 4, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);

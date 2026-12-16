@@ -30,8 +30,12 @@
     for (const k of new Set([...Object.keys(doc), ...(first ? Object.keys(b) : [])])) if (!(k in cur) && !(doc[k] && doc[k].del) && (!k.startsWith('box:') || cfg.template >= 3)) doc[k] = { del: true, t: Math.max(now, doc[k] ? doc[k].t + 1 : 0) };
     return doc;
   }
-  /** Ergänzt Neues aus der Vorlage; Gelöschtes bleibt gelöscht. */
-  function seed(doc, tpl) { const b = base(tpl); for (const k in b) if (!doc[k]) doc[k] = { v: b[k], t: 1 }; return doc; }
+  /** Ergänzt Neues und Korrigiertes aus der Vorlage. Gelöschtes und selbst Geändertes (echter Zeitstempel) bleibt. */
+  function seed(doc, tpl) {
+    const b = base(tpl);
+    for (const k in b) if (!doc[k] || (!doc[k].del && doc[k].t < tpl.version && canon(doc[k].v) !== canon(b[k]))) doc[k] = { v: b[k], t: tpl.version };
+    return doc;
+  }
   const newer = (a, b) => a.t !== b.t ? a.t > b.t : canon(a) > canon(b);
   function merge(a, b) {
     const o = { ...a };

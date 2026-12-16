@@ -45,3 +45,11 @@ test('Fremde Möbel und Lagen werden geprüft', () => {
 test('Jede Beschriftung der Vorlage passt auf ihr Regal', () => {
   for (const b of G.boxes) if (b.name && b.side === 'innen') { const up = b.h > b.w * 1.5 && b.w < 90; assert.ok(P.fit(b.name, b.sub, up ? b.h : b.w, up ? b.w : b.h, b.size), b.id); }
 });
+
+test('Korrekturen der Vorlage kommen an, eigene Änderungen bleiben', () => {
+  const alt = { ...G, version: 3, boxes: G.boxes.map(b => b.id === 'b_socken' ? { ...b, name: 'Strümpfe, Socken' } : b) }, name = d => S.toCfg(d, G).boxes.find(b => b.id === 'b_socken').name;
+  const srv = S.seed({}, alt); for (const k in srv) srv[k].t = 1;
+  const own = copy(srv); own['box:b_socken'] = { v: { ...own['box:b_socken'].v, name: 'Eigenes' }, t: 5000 };
+  assert.equal(name(S.merge(S.seed(copy(srv), G), srv)), 'Tschibo'); assert.equal(name(S.seed(own, G)), 'Eigenes');
+  const c = S.toCfg(srv, alt); c.template = 3; assert.ok(L.upgradeTemplate(c, G)); assert.equal(c.boxes.find(b => b.id === 'b_socken').name, 'Tschibo');
+});

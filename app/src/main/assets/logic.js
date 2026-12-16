@@ -257,6 +257,7 @@
     // Seit Version 2 gab es keine neuen Felder: Was jetzt fehlt, wurde gelöscht.
     if (cfg.template < 2) for (const f of tpl.fields) if (!cfg.fields.some(x => x.id === f.id)) cfg.fields.push(JSON.parse(JSON.stringify(f)));
     if (cfg.template < 3) cfg.boxes = JSON.parse(JSON.stringify(tpl.boxes));
+    if (cfg.template < 4) for (const b of cfg.boxes || []) if (b.id === 'b_socken' && b.name === 'Strümpfe, Socken') b.name = 'Tschibo';
     cfg.template = tpl.version;
     return true;
   }
