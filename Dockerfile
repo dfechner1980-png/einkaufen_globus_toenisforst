@@ -1,4 +1,5 @@
-FROM node:22-alpine
+# Offizielles Node-Image über den Amazon-Spiegel, Docker Hub drosselt GitHub-Builds.
+FROM public.ecr.aws/docker/library/node:22-alpine
 WORKDIR /app
 COPY server ./server
 COPY app/src/main/assets/logic.js app/src/main/assets/globus.js app/src/main/assets/sync.js app/src/main/assets/plan.svg ./shared/
