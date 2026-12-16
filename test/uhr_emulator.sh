@@ -3,7 +3,7 @@
 set -x
 P=de.fechner.einkaufen; mkdir -p bilder
 adb install -r wear/build/outputs/apk/debug/wear-debug.apk
-adb logcat -c
+sleep 90; adb logcat -c
 shot(){ sleep 2; adb exec-out screencap -p > bilder/$1.png; }
 auf(){ adb shell am start -W -n $P/.uhr.MainActivity; }
 tipp(){ # Mitte des Elements, dessen Beschreibung mit $1 beginnt
