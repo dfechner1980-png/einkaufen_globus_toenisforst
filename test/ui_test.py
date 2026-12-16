@@ -9,7 +9,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 MOCK = """
 window.mock={store:{},acc:{url:'',ready:false},online:true,calls:[],n:3,photos:{},items:[['a','Sprite'],['b','Zahnpasta'],['c','Putenfleisch']].map(([uid,summary])=>({uid,summary,status:'needs_action'}))};
-window.Native={planner:()=>'',setPlanner:()=>'',load:k=>mock.store[k]||'',save:(k,v)=>(mock.store[k]=v,true),account:()=>JSON.stringify(mock.acc),
+window.Native={watch:j=>{mock.watch=JSON.parse(j)},watchInbox:()=>JSON.stringify(mock.inbox||[]),planner:()=>'',setPlanner:()=>'',load:k=>mock.store[k]||'',save:(k,v)=>(mock.store[k]=v,true),account:()=>JSON.stringify(mock.acc),
 setAccount:(u,t)=>{if(!u.startsWith('https://'))return 'Die Adresse muss mit https:// beginnen.';mock.acc={url:u,ready:true};return ''},clearAccount:()=>mock.acc={url:'',ready:false},
 savePhoto:(i,b)=>(mock.photos[i]=b,true),deletePhoto:i=>{delete mock.photos[i]},signalsAllowed:()=>!!mock.sig,askSignals:()=>setTimeout(()=>{mock.sig=true;window.onSignalPermission(true)},10),scan:(on,fast)=>{mock.scan=[on,fast]},takePhoto:id=>setTimeout(()=>{if(mock.cam===false)return window.onPhoto(id,'abbruch');mock.photos[id]='x';window.onPhoto(id,'ok')},20),share:(m,p,t)=>{mock.shared=[JSON.parse(m),JSON.parse(p),t]},exportFile:(n,t)=>{mock.exported=t;window.onExport(true)},
 request:(id,m,p,b)=>setTimeout(()=>{b=b?JSON.parse(b):{};mock.calls.push([p,b]);if(!mock.online)return onResponse(id,0,'');let r=[];
@@ -54,6 +54,19 @@ with sync_playwright() as p:
     # Schnell hin und her: letzter Stand zählt
     for _ in range(3): pg.locator("button[aria-label^='Sprite ']").click()
     pg.wait_for_timeout(500); calm(); assert pg.evaluate("mock.items[0].status") == "completed"
+    pg.locator("button[aria-label^='Sprite ']").click(); pg.wait_for_timeout(300); calm()
+    # Uhr: Liste nach Regalen, Haken kommen genau einmal an, auch ohne Netz
+    uhr = lambda: {a["name"]: a["fertig"] for r in pg.evaluate("mock.watch.regale") for a in r["artikel"]}
+    pg.wait_for_timeout(300); assert uhr()["Sprite"] is False and uhr()["Zahnpasta"] is True, uhr()
+    assert [r["kalt"] for r in pg.evaluate("mock.watch.regale")][-1] is True
+    pg.evaluate("mock.online=false;mock.inbox=[{n:50,uid:'a',name:'Sprite',fertig:true},{n:51,uid:'weg',name:'Xylofon',fertig:true}];onWatch()"); pg.wait_for_timeout(300)
+    assert uhr()["Sprite"] and uhr()["Xylofon"] and pg.evaluate("mock.watch.bestaetigt") == 51
+    pg.evaluate("mock.online=true;onWatch()"); click("Jetzt abgleichen"); pg.wait_for_timeout(3200); calm()
+    assert pg.evaluate("mock.items.filter(i=>['Sprite','Xylofon'].includes(i.summary)).every(i=>i.status==='completed')")
+    pg.evaluate("mock.inbox=[{n:52,uid:'a',name:'Sprite',fertig:false},{n:53,uid:'weg',name:'Xylofon',fertig:false}];onWatch()"); pg.wait_for_timeout(500); calm()
+    assert pg.evaluate("mock.items[0].status") == "needs_action" and pg.evaluate("mock.items[3].status") == "needs_action"
+    # Auf dem Handy danach Geändertes überschreibt ein schon übernommener Haken nicht
+    pg.locator("button[aria-label^='Sprite ']").click(); pg.evaluate("onWatch()"); pg.wait_for_timeout(300); calm(); assert pg.evaluate("mock.items[0].status") == "completed"
     pg.locator("button[aria-label^='Sprite ']").click(); pg.wait_for_timeout(300); calm()
     # Zuordnung merken
     pg.locator(".name", has_text="Xylofon").click(); pg.select_option("#sDept", "sonst"); click("Merken"); assert "Noch keiner" not in pg.inner_text("main")

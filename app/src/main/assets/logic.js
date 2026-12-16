@@ -29,7 +29,7 @@
     eier: '=eier =ei hühnereier =h-milch',
     gefluegel: 'hähnchen hühnchen geflügel =pute =huhn putenbrust putenfleisch putenschnitzel hähnchenfleisch hähnchenbrust hähnchenbrustfilet hähnchenfilet putenfilet hähnchenschnitzel hühnerfleisch geflügelfleisch putengeschnetzeltes hähnchengeschnetzeltes hähnchenschenkel',
     feinkost: 'räucherlachs hering matjes hummus tzatziki krautsalat kartoffelsalat fleischsalat nudelsalat eiersalat sushi tofu veggie vegan vegetarisch',
-    milch: 'milch butter margarine joghurt quark sahne schmand crème fraîche creme fraiche buttermilch skyr pudding kefir frischmilch saure sahne mascarpone blätterteig pizzateig kräuterbutter fruchtzwerge',
+    milch: 'milch butter margarine joghurt quark sahne schmand crème fraîche creme fraiche buttermilch skyr pudding kefir frischmilch saure sahne mascarpone actimel blätterteig pizzateig kräuterbutter fruchtzwerge',
     tk: 'tiefkühl tiefkühlpizza pizza =eis speiseeis eiscreme fischstäbchen pommes nuggets rahmspinat eiswürfel kroketten tiefkühlgemüse vanilleeis schokoeis'
   };
   // Landet trotz des Wortes woanders.
@@ -138,6 +138,30 @@
       g.items.sort((a, b) => pos(a) - pos(b) || a.name.localeCompare(b.name, 'de'));
     }
     return [unknown, ...groups].filter(g => g.items.length);
+  }
+
+  /** „Milchwand, Mitte“ -> Regal „Milchwand“, Stelle „Mitte“. Selbst angelegte „Feld 3“ gehören zum Regal der Abteilung. */
+  function shelfOf(field, dept) {
+    if (/^Feld \d+$/.test(field.name)) return { name: dept.name, part: field.name };
+    const i = field.name.indexOf(','), n = (i < 0 ? field.name : field.name.slice(0, i)).trim(), part = i < 0 ? '' : field.name.slice(i + 1).trim();
+    const m = part ? null : /^(.+) (links|rechts|mitte|vorne|hinten)$/i.exec(n);
+    return m ? { name: m[1], part: m[2] } : { name: n || dept.name, part };
+  }
+  /** Für die Uhr: alles, was am selben Regal liegt, zusammen und in Laufrichtung. */
+  function watchList(items, cfg) {
+    const out = [];
+    for (const g of route(items, cfg)) {
+      const shelves = new Map();
+      for (const i of g.items) {
+        const s = i.place ? shelfOf(i.place.field, g.dept) : { name: g.dept ? g.dept.name : 'Ohne Abteilung', part: '' }, key = (i.place ? 'r:' : 'x:') + s.name;
+        if (!shelves.has(key)) shelves.set(key, { name: s.name, info: i.place || !g.dept ? '' : 'Platz noch unbekannt', kalt: !!(g.dept && g.dept.cool), artikel: [], infos: new Set() });
+        const r = shelves.get(key); if (i.place) r.infos.add(i.place.field.info || '');
+        const ort = i.place ? [s.part, i.place.height === 'mitte' ? 'mittlere Höhe' : i.place.height, i.place.note].filter(Boolean).join(', ') : '';
+        r.artikel.push({ uid: i.uid, name: i.name, ort: i.place && i.place.guess ? 'vermutlich' + (ort ? ': ' + ort : '') : ort, fertig: !!i.done });
+      }
+      for (const { infos, ...r } of shelves.values()) out.push({ ...r, info: r.info || (infos.size === 1 ? [...infos][0] : '') });
+    }
+    return out;
   }
 
   const newConfig = () => ({ version: 1, depts: DEPTS.map(d => ({ ...d })), items: {}, fields: [] });
@@ -274,6 +298,6 @@
     return out;
   }
 
-  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, newConfig, checkConfig, overlay };
+  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, watchList, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);
