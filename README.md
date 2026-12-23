@@ -14,6 +14,10 @@ Android-App, die eine Einkaufsliste aus Home Assistant holt und nach dem Laufweg
 
 Zugangsdaten, Fotos, Messwerte und die eigene Regalkarte bleiben auf dem Handy und gehören nicht in dieses Repository.
 
+## Sortiment
+
+`sortiment.js` ordnet gängige Artikel dem Regal, Meter und Boden im Markt zu (Stand 23.12.2026). Selbst Gemerktes geht immer vor.
+
 ## Aufbau
 
 - `app/src/main/assets/logic.js`: Zuordnung, Sortierung, Fundorte

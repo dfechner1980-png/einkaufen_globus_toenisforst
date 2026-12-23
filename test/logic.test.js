@@ -98,10 +98,10 @@ test('Globus-Vorlage: Gelerntes und Eigenes bleibt, Vermutetes ist markiert', ()
   const c = L.checkConfig(L.applyTemplate(old, G));
   assert.equal(c.template, G.version); assert.ok(c.depts.some(d => d.id === 'eigen')); assert.ok(c.fields.some(f => f.id === 'k4')); assert.equal(L.deptOf('Dinos Mia', c), 'tk');
   const n = L.applyTemplate(L.newConfig(), G), p = x => L.placeOf(x, n);
-  assert.equal(p('Milch').field.id, 'g_milch'); assert.ok(!p('Milch').guess); assert.equal(p('Streukäse').field.id, 'g_reibe'); assert.ok(p('Streukäse').guess);
+  assert.equal(p('Milch').field.id, 'g_milch'); assert.ok(!p('Milch').guess); assert.equal(p('Streukäse').field.id, 'g_reibe'); assert.equal(p('Streukäse').regal, 302);
   assert.equal(p('Putenfleisch').field.id, 'g_gefl'); assert.ok(p('Putenfleisch').guess); assert.equal(p('Buttermilch').field.id, 'g_drink'); assert.equal(p('Salami').field.id, 'g_salami'); assert.equal(p('Aufschnitt Daniel').field.id, 'g_wurst');
-  assert.ok(!p('Toilettenpapier').guess); assert.ok(p('Feuchtes Toilettenpapier').guess);
-  assert.equal(p('Rindergehacktes').field.id, 'g_truhen'); assert.equal(p('Protein-Pudding Schoko'), null); assert.equal(p('Frischkäse').field.id, 'g_frisch');
+  assert.ok(!p('Toilettenpapier').guess); assert.equal(p('Feuchtes Toilettenpapier').meter, 18);
+  assert.equal(p('Rindergehacktes').field.id, 'g_truhen'); assert.equal(p('Protein-Pudding Schoko').field.id, 'g_dessert'); assert.equal(p('Frischkäse').field.id, 'g_frisch');
   assert.ok(new Set(L.newConfig().depts.map(d => d.id)).size === new Set(G.depts.map(d => d.id)).size);
   for (const f of G.fields) assert.ok(G.depts.some(d => d.id === f.dept) && G.pos[f.id], f.id);
 });
@@ -140,8 +140,8 @@ test('Uhr: Artikel am selben Regal stehen zusammen und in Laufrichtung', () => {
   const G = require('../app/src/main/assets/globus.js'), c = L.applyTemplate(L.newConfig(), G);
   const r = L.watchList(['Butter', 'Actimel', 'Müllermilch', 'Frischmilch', 'Naturjoghurt', 'Nudeln', 'Gouda', 'Weichkäse', 'Xylofon'].map((name, i) => ({ uid: 'u' + i, name, done: name === 'Butter' })), c);
   assert.deepEqual(r.map(x => [x.name, x.artikel.map(a => a.name), x.kalt]), [['Ohne Abteilung', ['Xylofon'], false], ['Nudelregal', ['Nudeln'], false], ['Käsereihe', ['Weichkäse', 'Gouda'], true],
-    ['Milchwand', ['Frischmilch', 'Actimel', 'Müllermilch', 'Butter'], true], ['Rückseite der Milchwand', ['Naturjoghurt'], true]]);
-  assert.equal(r[3].artikel[2].ort, 'Mitte, mittlere Höhe'); assert.equal(r[3].artikel[3].fertig, true); assert.equal(r[2].artikel[1].ort, 'vermutlich: rechts'); assert.match(r[1].info, /Nr. 240/);
+    ['Milchwand', ['Frischmilch', 'Müllermilch', 'Actimel', 'Butter'], true], ['Rückseite der Milchwand', ['Naturjoghurt'], true]]);
+  assert.equal(r[3].artikel[2].ort, 'Mitte'); assert.equal(r[3].artikel[3].fertig, true); assert.equal(r[2].artikel[1].ort, 'rechts, Regal 303, Meter 3–4'); assert.match(r[1].info, /239 und 240/);
 });
 test('Uhr: eigene Felder einer Abteilung bilden ein Regal', () => {
   const c = L.newConfig(), f = (n, t) => ({ id: 'f' + n, dept: 'gefluegel', name: 'Feld ' + n, content: { oben: t, mitte: '', unten: '' } });

@@ -27,7 +27,7 @@ async function act(body, done) { try { const r = await call('/api/list', body); 
 const isFav = n => cfg.favs.some(x => L.norm(x) === L.norm(n));
 const setFav = (n, on) => change(c => { c.favs = c.favs.filter(x => L.norm(x) !== L.norm(n)); if (on) c.favs.push(n); });
 const star = n => { const on = isFav(n); return h('button', { className: 'plain star', title: on ? 'Favorit entfernen' : 'Als Favorit merken', 'aria-label': `${n}: ${on ? 'Favorit entfernen' : 'als Favorit merken'}`, onclick: () => setFav(n, !on) }, on ? '★' : '☆'); };
-const place = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.height, p.note].filter(Boolean).join(', ');
+const place = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.ort || p.height, p.note].filter(Boolean).join(', ');
 
 function render() {
   if (!cfg) return;
@@ -70,7 +70,7 @@ function renderList(open, done) {
 }
 function renderPlan(open) {
   const marks = L.route(open, cfg).filter(g => g.dept).map(g => P.groupPos(g, cfg, G)).filter(Boolean).map((pos, n) => ({ pos, nr: n + 1, bare: true }));
-  const i = list.find(x => x.uid === sel), p = i && L.placeOf(i.name, cfg), at = i && (P.fieldPos(p && p.field, G) || P.deptPos(L.deptOf(i.name, cfg), cfg, G));
+  const i = list.find(x => x.uid === sel), p = i && L.placeOf(i.name, cfg), at = i && ((p && p.at) || P.fieldPos(p && p.field, G) || P.deptPos(L.deptOf(i.name, cfg), cfg, G));
   if (at) marks.push({ pos: at });
   $('plan').replaceChildren(P.draw(cfg, G, marks));
 }

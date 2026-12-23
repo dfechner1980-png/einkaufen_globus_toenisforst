@@ -1,6 +1,7 @@
 'use strict';
 /* Reine Logik ohne Oberfläche, läuft auch in Node (siehe test/). */
 (function (root) {
+  const SO = () => root.Sortiment || (typeof require === 'function' ? require('./sortiment.js') : null);
   // Vorläufiger Laufweg. cool = kommt erst in der Kühlrunde am Ende dran.
   const DEPTS = [
     ['obst', 'Obst & Gemüse'], ['gewuerz', 'Gewürze, Öl & Essig'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
@@ -91,11 +92,22 @@
   const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat', gewuerz: 'backen' };
   // Bei haltbaren Waren weiß der Regalinhalt es besser als die Wortliste: Kaffeefilter stehen beim Kaffee, Reiswaffeln beim Knäckebrot.
   const DRY = ['gewuerz', 'fruehstueck', 'suess', 'backen', 'vorrat', 'drogerie', 'haushalt'];
+  /** Fundstelle laut Sortiment des Marktes, wenn der Plan das Regalfeld kennt. */
+  function shelfInfo(name, cfg, dept) {
+    const so = cfg.template >= 10 && SO(), r = so && so.suche(norm(name));
+    if (!r || !r.at) return null;
+    const s = so.stelle(r.at), f = s && cfg.fields.find(x => x.id === s.field);
+    if (!f || (dept && f.dept !== dept)) return null;
+    const b = r.at.boden, own = f.pos && f.pos.join() !== (root.Globus && root.Globus.pos[f.id] || []).join();
+    return { field: f, height: b ? b < 3 ? 'oben' : b < 5 ? 'mitte' : 'unten' : '', note: '', guess: r.at.guess, source: 'Sortiment Globus', regal: r.at.regal, meter: r.at.von, ort: so.text(r.at), at: own ? null : s.at };
+  }
   /** Abteilung eines Artikels: Gelerntes geht immer vor. */
   function deptOf(name, cfg) {
     const l = cfg.items[norm(name)];
     const has = id => cfg.depts.some(d => d.id === id), x = l && l.dept ? null : extraOf(name, cfg);
     if (x) return x.dept;
+    const so = l && l.dept ? null : shelfInfo(name, cfg);
+    if (so) return so.field.dept;
     let id = (l && l.dept) || classify(name);
     // Unbekannte Wörter: steht der Name wörtlich auf einem Regalfeld, zählt dessen Abteilung.
     if (!id || (!(l && l.dept) && (id === 'brot' || DRY.includes(id)))) { const n = norm(name), f = cfg.fields.filter(f => !id || DRY.includes(f.dept)).find(f => Object.values(f.content || {}).some(t => t.split(/[,;\n]/).some(p => { p = norm(p.replace(/\?\s*$/, '')); return p.length > 2 && (p === n || stem(p) === stem(n)); }))); if (f) return f.dept; }
@@ -108,11 +120,17 @@
     const n = norm(name), l = cfg.items[n];
     if (l && l.field) {
       const f = cfg.fields.find(x => x.id === l.field);
-      if (f) return { field: f, height: l.height || '', note: l.note || '', source: 'gemerkt' };
+      const so = f && shelfInfo(name, cfg, f.dept), same = so && so.field === f ? { regal: so.regal, meter: so.meter, ort: so.ort, at: so.at } : {};
+      if (f) return { field: f, height: l.height || '', note: l.note || '', source: 'gemerkt', ...same };
     }
     const x = l && l.dept ? null : extraOf(name, cfg);
+    if (x) {
+      const so = x.field && shelfInfo('glutenfrei ' + n.split(' ').filter(t => !String(cfg.extra).split(/[,;]/).map(norm).includes(t)).join(' '), cfg, x.dept);
+      if (so && so.field === x.field) return { ...so, source: 'Namenszusatz und Sortiment' };
+    }
     if (x) return x.field ? { field: x.field, height: '', note: '', source: 'Namenszusatz' } : null;
-    const dept = deptOf(name, cfg);
+    const dept = deptOf(name, cfg), so = shelfInfo(name, cfg, dept);
+    if (so) return so;
     let best = null;
     for (const f of cfg.fields) {
       if (f.dept !== dept) continue;
@@ -141,7 +159,7 @@
       (groups.find(g => g.dept.id === id) || unknown).items.push({ ...it, place: placeOf(it.name, cfg) });
     }
     for (const g of groups) {
-      const pos = i => i.place ? cfg.fields.filter(f => f.dept === g.dept.id).indexOf(i.place.field) * 10 + (H[i.place.height] ?? 1) : 1e6;
+      const pos = i => i.place ? cfg.fields.filter(f => f.dept === g.dept.id).indexOf(i.place.field) * 1000 + (i.place.meter || 0) * 10 + (H[i.place.height] ?? 1) : 1e9;
       g.items.sort((a, b) => pos(a) - pos(b) || a.name.localeCompare(b.name, 'de'));
     }
     return [unknown, ...groups].filter(g => g.items.length);
@@ -163,7 +181,7 @@
         const s = i.place ? shelfOf(i.place.field, g.dept) : { name: g.dept ? g.dept.name : 'Ohne Abteilung', part: '' }, key = (i.place ? 'r:' : 'x:') + s.name;
         if (!shelves.has(key)) shelves.set(key, { name: s.name, info: i.place || !g.dept ? '' : 'Platz noch unbekannt', kalt: !!(g.dept && g.dept.cool), artikel: [], infos: new Set() });
         const r = shelves.get(key); if (i.place) r.infos.add(i.place.field.info || '');
-        const ort = i.place ? [s.part, i.place.height === 'mitte' ? 'mittlere Höhe' : i.place.height, i.place.note].filter(Boolean).join(', ') : '';
+        const ort = i.place ? [s.part, i.place.ort || (i.place.height === 'mitte' ? 'mittlere Höhe' : i.place.height), i.place.note].filter(Boolean).join(', ') : '';
         r.artikel.push({ uid: i.uid, name: i.name, ort: i.place && i.place.guess ? 'vermutlich' + (ort ? ': ' + ort : '') : ort, fertig: !!i.done });
       }
       for (const { infos, ...r } of shelves.values()) out.push({ ...r, info: r.info || (infos.size === 1 ? [...infos][0] : '') });
@@ -313,16 +331,17 @@
       return t ? { ...b, x: t.x, y: t.y, w: t.w, h: t.h, side: t.side } : b;
     });
     // Ab Version 9 steht jedes Regal einzeln im Plan. Die großen Sammelfelder werden zu genauen Regalen; eigene Wörter darin bleiben.
-    if (cfg.template < 9) {
+    if (cfg.template < 10) {
+      const bekannt = (cfg.template < 9 ? tpl.alteFelder : tpl.felder9).split(' '), neu9 = tpl.felder9.split(' ').filter(x => !tpl.alteFelder.split(' ').includes(x)), geaendert = ['g_frueh', 'g_suess', 'g_vorrat', 'g_klo', 'g_putz', 'g_tier', 'g_gewuerz', 'g_oel', ...neu9];
       const ids = new Set(tpl.boxes.map(b => b.id)), weg = new Set(tpl.weg), copy = x => JSON.parse(JSON.stringify(x));
       cfg.boxes = [...copy(tpl.boxes), ...(cfg.boxes || []).filter(b => !ids.has(b.id) && !weg.has(b.id))];
       const words = f => Object.values(f.content).join(',').split(',').map(x => norm(x.replace(/\?\s*$/, ''))), known = new Set([...tpl.fields.flatMap(words), ...tpl.alteWorte.split(',').map(norm)]);
       for (const t of tpl.fields) {
         const f = cfg.fields.find(x => x.id === t.id);
         // Was es schon in der alten Vorlage gab und jetzt fehlt, wurde gelöscht.
-        if (!f) { if (!tpl.alteFelder.split(' ').includes(t.id)) cfg.fields.push(copy(t)); continue; }
+        if (!f) { if (!bekannt.includes(t.id)) cfg.fields.push(copy(t)); continue; }
         if (tpl.pos[f.id]) delete f.pos;
-        if (!['g_frueh', 'g_suess', 'g_vorrat', 'g_klo', 'g_putz', 'g_tier'].includes(f.id)) continue;
+        if (!geaendert.includes(f.id)) continue;
         const own = (f.content.alle || '').split(',').map(x => x.trim()).filter(x => x && !known.has(norm(x.replace(/\?$/, ''))));
         Object.assign(f, { dept: t.dept, name: t.name, info: t.info }); f.content.alle = [t.content.alle, ...own].join(', ').slice(0, 500);
       }
@@ -348,6 +367,6 @@
     return out;
   }
 
-  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, route, watchList, newConfig, checkConfig, overlay };
+  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, shelfInfo, route, watchList, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

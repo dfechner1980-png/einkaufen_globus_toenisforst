@@ -152,7 +152,7 @@ function watchTake() {
 window.onWatch = watchTake;
 
 /* ---------- Ansichten ---------- */
-const placeText = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.height, p.note].filter(Boolean).join(', ');
+const placeText = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.ort || p.height, p.note].filter(Boolean).join(', ');
 function go(v) { if (v === 'list' && view !== 'list') setTimeout(planSync, 300); view = v; closeSheet(); render(); scrollTo(0, 0); listen(); }
 window.onBack = () => {
   if (!$('sheet').hidden) { closeSheet(); return true; }
@@ -354,7 +354,7 @@ function itemSheet(name) {
   const s = { dept: L.deptOf(name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.note : '' };
   const draw = () => {
     const fields = cfg.fields.filter(f => f.dept === s.dept), f = fields.find(x => x.id === s.field);
-    const at = posOf(f, s.dept), fav = isFav(name);
+    const at = p && p.at && f === p.field ? p.at : posOf(f, s.dept), fav = isFav(name);
     openSheet(h('h2', {}, name), h('button', { className: 'btn sec star', 'aria-pressed': String(fav), onclick: () => { setFav(name, !fav); draw(); } }, icon('star', fav), fav ? 'Favorit' : 'Als Favorit merken'), p && h('div', { className: 'place' }, `${placeText(p)} (${p.source})`), f && f.info && h('div', { className: 'hint' }, f.info), at && cfg.template && h('div', { className: 'crop' }, planCrop(at)),
       h('label', { htmlFor: 'sDept' }, 'Abteilung'),
       h('select', { id: 'sDept', onchange: e => { s.dept = e.target.value; s.field = ''; draw(); } },
