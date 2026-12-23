@@ -25,7 +25,7 @@
     const cur = flat(cfg), b = base(tpl), first = !Object.keys(doc).length;
     for (const k in cur) {
       const e = doc[k];
-      if (!e || e.del || canon(e.v) !== canon(cur[k])) doc[k] = { v: cur[k], t: !e && canon(b[k]) === canon(cur[k]) ? 1 : Math.max(now, e ? e.t + 1 : 0) };
+      if (!e || e.del || canon(e.v) !== canon(cur[k])) doc[k] = { v: cur[k], t: canon(b[k]) === canon(cur[k]) && (!e || (!e.del && e.t <= tpl.version)) ? (e ? tpl.version : 1) : Math.max(now, e ? e.t + 1 : 0) };
     }
     for (const k of new Set([...Object.keys(doc), ...(first ? Object.keys(b) : [])])) if (!(k in cur) && !(doc[k] && doc[k].del) && (!k.startsWith('box:') || cfg.template >= 3)) doc[k] = { del: true, t: Math.max(now, doc[k] ? doc[k].t + 1 : 0) };
     return doc;
@@ -34,6 +34,11 @@
   function seed(doc, tpl) {
     const b = base(tpl);
     for (const k in b) if (!doc[k] || (!doc[k].del && doc[k].t < tpl.version && canon(doc[k].v) !== canon(b[k]))) doc[k] = { v: b[k], t: tpl.version };
+    for (const [id, o] of Object.entries(tpl.alt || {})) {
+      const e = doc['box:' + id], n = b['box:' + id];
+      if (e && !e.del && [e.v.x, e.v.y, e.v.w, e.v.h].join() === o.join() && (e.v.side !== n.side || e.v.h !== n.h))
+        doc['box:' + id] = { v: { ...e.v, x: n.x, y: n.y, w: n.w, h: n.h, side: n.side }, t: Math.max(e.t + 1, tpl.version) };
+    }
     return doc;
   }
   const newer = (a, b) => a.t !== b.t ? a.t > b.t : canon(a) > canon(b);

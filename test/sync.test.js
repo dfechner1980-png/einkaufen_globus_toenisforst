@@ -53,3 +53,13 @@ test('Korrekturen der Vorlage kommen an, eigene Änderungen bleiben', () => {
   assert.equal(name(S.merge(S.seed(copy(srv), G), srv)), 'Tschibo'); assert.equal(name(S.seed(own, G)), 'Eigenes');
   const c = S.toCfg(srv, alt); c.template = 3; assert.ok(L.upgradeTemplate(c, G)); assert.equal(c.boxes.find(b => b.id === 'b_socken').name, 'Tschibo');
 });
+
+test('Nichts ragt aus dem Plan, und die Korrektur kommt auch bei schon gestempelten Möbeln an', () => {
+  const [bx, by, bw, bh] = G.box; for (const b of G.boxes) assert.ok(b.x >= bx && b.y >= by && b.x + b.w <= bx + bw && b.y + b.h <= by + bh, b.id);
+  const v7 = { ...G, version: 7, alt: {}, boxes: G.boxes.map(b => G.alt[b.id] ? { ...b, x: G.alt[b.id][0], y: G.alt[b.id][1], w: G.alt[b.id][2], h: G.alt[b.id][3] } : b) };
+  const d = S.seed({}, v7), h = () => S.toCfg(d, G).boxes.find(b => b.id === 'b_elektro'), want = G.boxes.find(b => b.id === 'b_elektro');
+  d['box:b_elektro'].t = 5e12; S.seed(d, G); assert.equal(h().h, want.h); const t = d['box:b_elektro'].t; S.seed(d, G); assert.equal(d['box:b_elektro'].t, t);
+  d['box:b_elektro'] = { v: { ...h(), x: 700 }, t: 6e12 }; S.seed(d, G); assert.equal(h().x, 700);
+  // Ein Vorlagen-Update am Handy zählt nicht als eigene Änderung
+  const p = S.seed({}, v7), c = S.toCfg(p, v7); c.template = 7; L.upgradeTemplate(c, G); S.stamp(p, c, 1e12, G); assert.equal(p['box:b_elektro'].t, 8);
+});

@@ -40,7 +40,7 @@
     ['g_jogh', 'milch', 'Rückseite der Milchwand', 'Rückseite der Milchwand, Schilder „Sahne/Schmand“ und „Laktosefrei“', [341, 444, 20, 104], { alle: 'Naturjoghurt, Joghurt, Sahne, Schlagsahne, Kochsahne, Schmand, Saure Sahne?, Crème fraîche?, Laktosefrei, Quark?' }],
     ['g_salami', 'wurst', 'Wurstreihe, erste Türen', 'Schild „Salami“, ab der Fleischtheke gezählt', [380, 444, 38, 66], { alle: 'Salami' }],
     ['g_wurst', 'wurst', 'Wurstreihe', 'zwischen Milchwand und Sushi-Insel, nach der Salami: Aufschnitt, Aspik, Streichwurst, Würste', [380, 444, 38, 224], { alle: 'Wurst, Aufschnitt, Brühwurst, Fleischwurst?, Mortadella?, Aspik, Sülze, Streichwurst, Leberwurst, Teewurst, Mettwurst?, Würstchen, Wiener?, Schinken?' }],
-    ['g_truhen', 'fleisch', 'Fleischtheke und Truhen', 'Rückwand, die SB-Truhen mit abgepacktem Fleisch stehen direkt davor', [309, 357, 342, 47], { alle: 'Fleisch, Hackfleisch?, Gehacktes?, Rindfleisch?, Schweinefleisch?, Schnitzel?, Steak?, Bratwurst?, Gulasch?' }],
+    ['g_truhen', 'fleisch', 'Fleischtheke und Truhen', 'Rückwand, die SB-Truhen mit abgepacktem Fleisch stehen direkt davor', [233, 357, 209, 40], { alle: 'Fleisch, Hackfleisch?, Gehacktes?, Rindfleisch?, Schweinefleisch?, Schnitzel?, Steak?, Bratwurst?, Gulasch?' }],
     ['g_fisch', 'fleisch', 'Fischtheke', 'zwischen Bäckerei und Fleischtheke', [688, 357, 81, 14], { alle: 'Fisch, Forelle?, Lachs?' }],
     ['g_fifein', 'feinkost', 'Feinkostreihe, erste Hälfte', 'Schild „Fischfeinkost“, ab der Fleischtheke', [497, 444, 40, 112], { alle: 'Räucherlachs, Hering?, Matjes?' }],
     ['g_veg', 'feinkost', 'Feinkostreihe, hintere Hälfte', 'Schild „Vegetarisch/Vegan“, am Hauptgang', [497, 556, 40, 113], { alle: 'Vegetarisch, Vegan, Tofu, Tempeh, Veganer Käse, Veggie-Hack, Planted, Rügenwalder Veggie?, Falafel?' }],
@@ -106,19 +106,19 @@
     ['b_deko', 'haus', 314, 856, 176, 52, 'Deko, Kerzen', { size: 15 }],
     ['b_glas', 'haus', 503, 856, 209, 52, 'Geschirr, Gläser', { size: 15 }],
     ['b_tier', 'tier', 314, 920, 303, 71, 'Tiernahrung', { size: 19, n: 7 }],
-    ['b_elektro', 'haus', 727, 856, 247, 135, 'Elektro', { size: 20, n: 5 }],
-    ['b_schreib', 'haus', 988, 856, 209, 135, 'Schenken und Schreiben', { size: 17, n: 4 }],
-    ['b_saison', 'haus', 1212, 856, 128, 135, 'Aktion, Saison', { size: 17 }],
+    ['b_elektro', 'haus', 727, 856, 247, 104, 'Elektro', { size: 20, n: 5 }],
+    ['b_schreib', 'haus', 988, 856, 209, 104, 'Schenken und Schreiben', { size: 17, n: 4 }],
+    ['b_saison', 'haus', 1212, 856, 128, 104, 'Aktion, Saison', { size: 17 }],
     ['b_obst1', 'obst', 1364, 716, 185, 188, 'Obst und Gemüse', { size: 21, sub: 'Inseln' }],
     ['b_obst2', 'obst', 1364, 928, 185, 65, 'Obst und Gemüse', { size: 15 }],
-    ['b_putz', 'drog', 110, 1006, 162, 12, 'Waschen und Putzen', { side: 'oben', size: 15 }],
-    ['b_besen', 'haus', 276, 1006, 123, 12, 'Besen, Eimer', { side: 'oben', size: 14 }],
-    ['b_zeitung', 'haus', 406, 1006, 178, 12, 'Zeitschriften', { side: 'oben', size: 15 }],
-    ['b_kuehl', 'trinken', 588, 1006, 99, 12, 'Kühlschrank', { side: 'oben', size: 13 }],
+    ['b_putz', 'drog', 110, 1006, 162, 12, 'Waschen und Putzen', { side: 'unten', size: 15 }],
+    ['b_besen', 'haus', 276, 1006, 123, 12, 'Besen, Eimer', { side: 'unten', size: 14 }],
+    ['b_zeitung', 'haus', 406, 1006, 178, 12, 'Zeitschriften', { side: 'unten', size: 15 }],
+    ['b_kuehl', 'trinken', 588, 1006, 99, 12, 'Kühlschrank', { side: 'unten', size: 13 }],
     ['b_bezahl', 'kasse', 759, 1015, 61, 78, 'Zahlstation', { size: 13 }],
     ...[0, 1, 2, 3, 4, 5].map(i => ['b_kasse' + (i + 1), 'kasse', ...[[855,1013,38,93], [922,1013,38,93], [989,1013,38,93], [1056,1013,38,93], [1124,1013,38,93], [1191,1013,38,93]][i]]),
     ['b_empfang', 'kasse', 1284, 1039, 86, 66, 'Empfang', { size: 16 }],
-    ['b_kartoffel', 'obst', 1366, 1006, 188, 14, 'Kartoffeln, Gemüse', { side: 'oben', size: 14 }],
+    ['b_kartoffel', 'obst', 1366, 1006, 188, 14, 'Kartoffeln, Gemüse', { side: 'unten', size: 14 }],
     ['b_nuss', 'obst', 1556, 718, 30, 275, 'Nüsse', { size: 13 }],
     ['b_sirup', 'trinken', 1606, 412, 155, 14, 'Sirup, Wasser', { side: 'unten', size: 14 }],
     ['b_saft', 'trinken', 1759, 445, 12, 230, 'Saft', { side: 'links', size: 15 }],
@@ -130,6 +130,7 @@
   const boxes = B.map(([id, kind, x, y, w, h, name = '', o = {}]) => ({ id, kind, x, y, w, h, name, sub: '', side: 'innen', size: 18, n: 0, ...o }));
   // Abteilungen, deren Lage sich nach Möbeln richtet statt nach Regalfeldern
   const at = { obst: ['b_obst1', 'b_obst2'], backen: ['b_vorrat'], drogerie: ['b_drog', 'b_klo'], tier: ['b_tier'] };
-  root.Globus = { version: 7, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
+  // alt: Lage in der Vorfassung. Steht ein Möbel noch genau so, darf die Vorlage es korrigieren.
+  root.Globus = { version: 8, depts, fields, pos, boxes, at, box: [56, 340, 1722, 870], alt: {"b_elektro": [727, 856, 247, 135], "b_schreib": [988, 856, 209, 135], "b_saison": [1212, 856, 128, 135], "b_putz": [110, 1006, 162, 12], "b_besen": [276, 1006, 123, 12], "b_zeitung": [406, 1006, 178, 12], "b_kuehl": [588, 1006, 99, 12], "b_kartoffel": [1366, 1006, 188, 14]} };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);

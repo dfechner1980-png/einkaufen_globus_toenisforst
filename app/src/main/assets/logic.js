@@ -305,6 +305,10 @@
       cfg.boxes = [...tpl.boxes.map(b => ({ ...JSON.parse(JSON.stringify(b)), ...(alt.has(b.id) ? { name: alt.get(b.id).name, sub: alt.get(b.id).sub, kind: alt.get(b.id).kind } : {}) })), ...(cfg.boxes || []).filter(b => !ids.has(b.id))];
       for (const f of cfg.fields) if (tpl.pos[f.id]) delete f.pos;
     }
+    if (cfg.template < 8) cfg.boxes = cfg.boxes.map(b => {
+      const o = (tpl.alt || {})[b.id], t = o && [b.x, b.y, b.w, b.h].join() === o.join() && tpl.boxes.find(x => x.id === b.id);
+      return t ? { ...b, x: t.x, y: t.y, w: t.w, h: t.h, side: t.side } : b;
+    });
     cfg.template = tpl.version;
     return true;
   }
