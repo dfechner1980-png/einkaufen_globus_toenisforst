@@ -42,6 +42,14 @@ GitHub baut bei jedem Push auf `main` und legt die neueste APK im Branch `apk` a
 
 Installieren über WLAN-Debugging: `adb pair IP:PORT`, `adb connect IP:PORT`, `adb install -r wear-release.apk`.
 
+## Updates aus dem Heimnetz
+
+Neue signierte APKs in den Ordner legen, den der Container als `/apps` sieht (Unraid-Vorlage: `/mnt/user/Migration/apps`, schreibgeschützt eingebunden). Die Web-App liest Paketname, Version und „Uhr oder Handy“ aus den Dateien selbst, die Dateinamen sind egal.
+
+- Handy: prüft beim Abgleich zu Hause, höchstens alle 10 Minuten, und zeigt „Neue Version … ist da“. Ein Tipp installiert.
+- Uhr: bekommt die Adresse der Web-App mit der Liste vom Handy und zeigt den Knopf „Update …“ nur, wenn gerade kein Einkauf läuft.
+- Installiert wird nur, was neuer ist, dieselbe Paketkennung hat und mit demselben Schlüssel signiert ist. Beim ersten Mal fragt Android nach der Erlaubnis „Apps installieren“, danach aktualisieren sich die Apps ab Android 12 ohne Rückfrage.
+
 ## Web-App zum Planen (Docker)
 
 Läuft auf einem eigenen Server im Heimnetz und hat **keine Anmeldung**. Deshalb nicht über Portfreigabe oder Reverse Proxy ins Internet stellen.

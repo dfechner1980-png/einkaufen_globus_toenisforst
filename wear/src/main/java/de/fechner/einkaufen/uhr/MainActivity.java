@@ -31,7 +31,11 @@ import com.google.android.gms.wearable.DataMapItem;
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
 
+import de.fechner.einkaufen.update.Aktualisierung;
+
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Zeigt ein Regal nach dem anderen. Antippen hakt ab, langes Drücken verschiebt auf später, die Krone blättert. */
 public class MainActivity extends Activity implements DataClient.OnDataChangedListener {
@@ -43,6 +47,11 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
     private LinearLayout inhalt;
     private boolean gesperrt;
     private String gezeigt = "";
+    // Selbst-Update: Adresse der Web-App kommt mit der Liste vom Handy.
+    private final ExecutorService netz = Executors.newSingleThreadExecutor();
+    private volatile Aktualisierung.Neu neu;
+    private volatile boolean laedt;
+    private long geprueft;
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
@@ -86,6 +95,9 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
             } finally { l.release(); }
         });
         if (!e.offen.isEmpty()) sende();
+        String f = Aktualisierung.letzterFehler(this);
+        if (!f.isEmpty()) { Aktualisierung.merkeFehler(this, ""); Toast.makeText(this, f, Toast.LENGTH_LONG).show(); }
+        suchUpdate();
         if (Build.VERSION.SDK_INT >= 33 && !e.nochOffen().isEmpty()
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && ablage.einmal("gefragt"))
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -101,7 +113,45 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
             empfange(DataMapItem.fromDataItem(v.getDataItem()).getDataMap().getString("json"));
     }
 
+    private String planer() { return getSharedPreferences("update", MODE_PRIVATE).getString("planer", ""); }
+
+    /** Höchstens alle 15 Minuten, nur wenn das Handy eine Adresse genannt hat. */
+    private void suchUpdate() {
+        String a = planer();
+        if (a.isEmpty() || System.currentTimeMillis() - geprueft < 15 * 60_000L) return;
+        geprueft = System.currentTimeMillis();
+        netz.execute(() -> {
+            try { neu = Aktualisierung.pruefe(this, a, true); } catch (Exception ignored) { return; }
+            runOnUiThread(this::zeichne);
+        });
+    }
+
+    private void aktualisiere() {
+        Aktualisierung.Neu n = neu;
+        if (n == null || laedt) return;
+        if (!Aktualisierung.erlaubt(this)) {
+            if (!Aktualisierung.erlaubnisFragen(this)) Toast.makeText(this, "Die Uhr erlaubt das nicht. Bitte weiter per adb.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        laedt = true;
+        zeichne();
+        String a = planer();
+        netz.execute(() -> {
+            String fehler = null;
+            try { Aktualisierung.installiere(this, a, n); }
+            catch (SecurityException x) { fehler = "Falscher Schlüssel, nichts installiert"; }
+            catch (Exception x) { fehler = "Update hat nicht geklappt"; }
+            String t = fehler;
+            runOnUiThread(() -> { laedt = false; if (t != null) Toast.makeText(this, t, Toast.LENGTH_LONG).show(); zeichne(); });
+        });
+    }
+
     private void empfange(String json) {
+        if (json != null) try {
+            String a = Aktualisierung.basis(new org.json.JSONObject(json).optString("planer"));
+            String alt = planer();
+            if (!(a == null ? "" : a).equals(alt)) { getSharedPreferences("update", MODE_PRIVATE).edit().putString("planer", a == null ? "" : a).apply(); geprueft = 0; suchUpdate(); }
+        } catch (org.json.JSONException ignored) { }
         if (json != null && ablage.uebernimm(e, json)) zeichne();
     }
 
@@ -160,6 +210,8 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
             text(!ablage.hatListe() ? "Noch keine Liste" : gesamt == 0 ? "Die Liste ist leer" : "Alles im Wagen", 20, HELL, true, 0);
             text(!ablage.hatListe() || gesamt == 0 ? "Öffne „Einkaufen“ auf dem Handy, dann erscheint sie hier." : "Ab zur Kasse", 14, GRAU, false, 4);
             if (e.kannZurueck()) zurueck();
+            // Nur außerhalb des Einkaufs anbieten, die Installation beendet die App.
+            if (neu != null) updateKnopf(neu);
             return;
         }
         if (r.kalt) text("Kühlrunde", 12, GRAU, false, 0);
@@ -265,6 +317,19 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         p.gravity = Gravity.CENTER_HORIZONTAL;
         inhalt.addView(b, p);
     }
+
+    private void updateKnopf(Aktualisierung.Neu n) {
+        TextView b = text(laedt ? "Lädt …" : "Update " + n.name, 15, 0xFF000000, true, 14);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(GRUEN);
+        g.setCornerRadius(dp(24));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null));
+        b.setPadding(dp(12), dp(12), dp(12), dp(12));
+        b.setContentDescription("Update auf Version " + n.name + " installieren");
+        b.setOnClickListener(v -> aktualisiere());
+    }
+
+    @Override protected void onDestroy() { netz.shutdown(); super.onDestroy(); }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 }

@@ -4,7 +4,24 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const SHARED = process.env.SHARED_DIR || path.join(__dirname, '../app/src/main/assets');
 const L = require(path.join(SHARED, 'logic.js')), G = require(path.join(SHARED, 'globus.js')), S = require(path.join(SHARED, 'sync.js'));
 const DATA = process.env.DATA_DIR || '/data', PORT = Number(process.env.PORT) || 8098, VERSION = process.env.APP_VERSION || 'dev';
-const PHOTOS = path.join(DATA, 'photos');
+const PHOTOS = path.join(DATA, 'photos'), APPS = process.env.APP_DIR || '/apps', APK = require('./apk.js');
+/* App-Updates: neue Versionen liegen in APPS (z. B. die Freigabe Migration/apps), Handy und Uhr holen sie hier ab. */
+const apkCache = new Map();
+function apps() {
+  let names; try { names = fs.readdirSync(APPS).filter(n => /^[A-Za-z0-9._ ()-]{1,120}\.apk$/i.test(n)); } catch { return []; }
+  const out = [];
+  for (const file of names) {
+    const f = path.join(APPS, file); let st; try { st = fs.statSync(f); } catch { continue; }
+    if (!st.isFile() || st.size > 200e6) continue;
+    const key = `${file}|${st.size}|${st.mtimeMs}`;
+    if (!apkCache.has(key)) {
+      try { const i = APK.info(f); apkCache.set(key, { file, ...i, size: st.size, sha256: crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') }); }
+      catch { apkCache.set(key, null); }
+    }
+    if (apkCache.get(key)) out.push(apkCache.get(key));
+  }
+  return out.sort((a, b) => b.versionCode - a.versionCode);
+}
 
 fs.mkdirSync(PHOTOS, { recursive: true });
 if (process.getuid && process.getuid() === 0) {
@@ -89,6 +106,7 @@ async function listOp(b) {
 /* ---------- Schnittstelle ---------- */
 const api = {
   'GET /api/hello': () => ({ app: 'einkauf', id: plan.id, version: VERSION, proto: S.PROTO, ready: !!(ha.token && ha.entity) }),
+  'GET /api/apps': () => apps(),
   'GET /api/plan': () => ({ id: plan.id, entries: plan.entries, photos: plan.photos, now: Date.now() }),
   'POST /api/sync': b => {
     // Ältere Fassungen kennen nicht alle Angaben und würden sie löschen.
@@ -142,6 +160,12 @@ const server = http.createServer(async (req, res) => {
     // Nur unter Heimnetz-Adressen antworten: schützt vor fremden Webseiten und versehentlicher Freigabe.
     if (!isPrivate(host) && !allowed.has(host)) return send(403, '{"error":"Nur im Heimnetz erreichbar."}');
     if (req.method !== 'GET' && req.headers['x-einkauf'] !== '1') return send(403, '{"error":"Nicht erlaubt."}');
+    const ap = /^\/api\/apps\/([^/]{1,140})$/.exec(u.pathname);
+    if (ap && req.method === 'GET') {
+      const a = apps().find(x => x.file === decodeURIComponent(ap[1])); if (!a) return send(404, '{}');
+      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': a.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(path.join(APPS, a.file)).pipe(res);
+    }
     const ph = /^\/api\/photo\/([A-Za-z0-9_-]{1,40})$/.exec(u.pathname);
     if (ph && req.method === 'GET') {
       const f = path.join(PHOTOS, ph[1] + '.jpg');

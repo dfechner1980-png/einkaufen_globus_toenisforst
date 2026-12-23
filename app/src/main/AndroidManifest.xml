@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Nur fuer die freiwillige Positionsbestimmung im Markt, Abfrage erst beim Einschalten. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -42,6 +43,8 @@
                 <data android:scheme="wear" android:host="*" android:path="/haken" />
             </intent-filter>
         </service>
+        <!-- Rueckmeldung beim Selbst-Update aus der Web-App -->
+        <receiver android:name="de.fechner.einkaufen.update.Aktualisierung$Ergebnis" android:exported="false" />
         <provider
             android:name=".Dateien"
             android:authorities="de.fechner.einkaufen.dateien"

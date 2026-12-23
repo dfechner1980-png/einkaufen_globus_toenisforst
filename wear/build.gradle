@@ -12,7 +12,7 @@ android {
         minSdk 30
         targetSdk 35
         versionCode build
-        versionName "1.6.${build}"
+        versionName "1.7.${build}"
     }
     signingConfigs {
         if (keyFile) {
@@ -31,6 +31,8 @@ android {
             if (keyFile) signingConfig signingConfigs.fest
         }
     }
+    // Selbst-Update, fuer Handy und Uhr gemeinsam
+    sourceSets { main.java.srcDirs += '../update/java' }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

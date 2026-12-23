@@ -105,7 +105,7 @@ async function sync(full) {
   busy = false; refresh();
   if (again) { again = false; sync(false); }
 }
-window.onAppResume = () => { listen(); watchTake(); sync(true); planSync(); };
+window.onAppResume = () => { const ue = N.updateError ? N.updateError() : ''; if (ue) toast(ue); listen(); watchTake(); sync(true); planSync(); };
 setInterval(() => { if (!document.hidden && view === 'list') sync(false); }, 60000);
 
 /* ---------- Aktionen ---------- */
@@ -135,7 +135,7 @@ function watchPush() {
   const since = Date.now() - 4 * 3600e3;
   for (const id in watch.recent) if (!(watch.recent[id] > since)) delete watch.recent[id];
   const items = L.overlay(st.items, st.queue).filter(i => !i.done || watch.recent[i.uid]);
-  N.watch(JSON.stringify({ v: 1, bestaetigt: watch.ack, regale: L.watchList(items, cfg) }));
+  N.watch(JSON.stringify({ v: 1, planer: N.planner ? N.planner() : '', bestaetigt: watch.ack, regale: L.watchList(items, cfg) }));
 }
 function watchTake() {
   let l; try { l = JSON.parse(N.watchInbox()); } catch { return; }
@@ -177,7 +177,7 @@ function renderList() {
   const time = st.synced ? new Date(st.synced).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
   const sub = busy ? 'Abgleich läuft …' : error || (ready ? `${open.length} offen` + (time ? `, Stand ${time} Uhr` : '') : '');
   head('Einkaufen', sub, !busy && error, ready && iconBtn('sync', 'Jetzt abgleichen', () => sync(true), busy), iconBtn('plan', 'Marktplan', () => go('plan')), iconBtn('map', 'Laufweg und Regale', () => go('route')), iconBtn('gear', 'Einstellungen', () => go('setup')));
-  const out = [];
+  const out = [updNote()].filter(Boolean);
   if (!ready) out.push(h('div', { className: 'empty' }, h('p', {}, 'Verbinde die App zuerst mit Home Assistant.'), h('button', { className: 'btn', onclick: () => go('setup') }, 'Verbinden')));
   else if (!open.length) out.push(h('div', { className: 'empty' }, done.length ? 'Alles im Wagen.' : 'Die Liste ist leer.'));
   if (ready && open.length && here && !L.route(open, cfg).some(g => g.dept && g.dept.id === here.dept)) {
@@ -293,9 +293,29 @@ async function planSync(loud) {
       else if (!mine && d.photos[f.id] === f.stamp && (await planFoto(false, f)).status === 200) { planHave(f.id, f.stamp); got = true; }
     }
     keep('planinfo', pinfo); if (got) refresh();
+    updCheck(false);
     return 'ok';
   } catch { return 'Der Abgleich mit der Web-App ist fehlgeschlagen.'; } finally { planBusy = false; }
 }
+/* ---------- Updates aus der Web-App ---------- */
+let upd = null, updAt = 0, updBusy = false;
+const updCall = (fn) => new Promise(r => { const id = ++reqId; pending[id] = r; N[fn](id); });
+async function updCheck(loud) {
+  if (!N.planner() || !N.updateCheck || (!loud && Date.now() - updAt < 10 * 60e3)) return;
+  updAt = Date.now();
+  let d; try { d = JSON.parse((await updCall('updateCheck')).body); } catch { d = { fehler: true }; }
+  upd = d.name ? d : null;
+  if (loud) toast(d.fehler ? 'Die Web-App ist gerade nicht erreichbar.' : d.name ? `Version ${d.name} ist da.` : 'Die App ist aktuell.');
+  if (view === 'list' || view === 'setup') render();
+}
+async function updInstall() {
+  if (updBusy) return; updBusy = true; render(); toast('Lade das Update …');
+  const r = (await updCall('updateInstall')).body; updBusy = false; render();
+  toast(r || 'Wird installiert. Die App startet dabei neu.');
+}
+const updNote = () => upd && h('div', { className: 'note' }, h('b', {}, `Neue Version ${upd.name} ist da (${upd.mb} MB).`),
+  h('div', { className: 'btns' }, h('button', { className: 'btn', disabled: updBusy, onclick: updInstall }, updBusy ? 'Lädt …' : 'Jetzt aktualisieren')));
+
 async function planConnect() {
   const url = $('planUrl').value.trim(), old = N.planner(), err = N.setPlanner(url); if (err) return toast(err);
   if (N.planner() !== old) { pinfo = { id: '', at: 0, have: {} }; pdoc = {}; keep('planinfo', pinfo); keep('plandoc', pdoc); }
@@ -436,6 +456,8 @@ function renderSetup() {
     h('h2', {}, 'Web-App zu Hause'), h('label', { htmlFor: 'planUrl' }, 'Adresse'), h('input', { type: 'url', id: 'planUrl', value: N.planner(), placeholder: 'http://192.168.1.5:8098', autocapitalize: 'none' }),
     h('p', { className: 'hint' }, N.planner() && pinfo.at ? `Zuletzt abgeglichen: ${new Date(pinfo.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} Uhr.` : 'Gleicht Favoriten, Fundorte und Fotos ab, sobald du im WLAN zu Hause bist. Adresse leeren schaltet es ab.'),
     h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: planConnect }, N.planner() ? 'Jetzt abgleichen' : 'Verbinden')),
+    ...(N.planner() && N.appVersion ? [h('h2', {}, 'App-Updates'), h('p', { className: 'hint' }, `Installiert ist Build ${N.appVersion()}. Neue Versionen holt die App aus der Web-App, sobald du zu Hause bist.`),
+      updNote() || h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: () => updCheck(true) }, 'Nach Updates suchen'))] : []),
     h('h2', {}, 'Glutenfrei-Regal'), h('label', { htmlFor: 'extra' }, 'Namenszusatz'),
     h('input', { type: 'text', id: 'extra', value: cfg.extra || '', maxLength: 80, autocomplete: 'off', onchange: e => { cfg.extra = e.target.value.trim(); saveCfg(); toast('Gespeichert.'); } }),
     h('p', { className: 'hint' }, 'Artikel mit diesem Namen dahinter, zum Beispiel Brot, Dinos oder Cornflakes, sucht die App im Glutenfrei-Regal, Nudeln im Vorratsschrank. Käse mit dem Namen sucht sie im Kühlregal gegenüber. Mehrere Namen mit Komma trennen.'),

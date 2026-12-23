@@ -57,7 +57,7 @@ jobs:
       - name: Logik testen
         run: node --test test/*.test.js
       - name: Image bauen
-        run: docker build --build-arg VERSION=1.6.${{ github.run_number }} -t "$IMAGE:latest" -t "$IMAGE:1.6.${{ github.run_number }}" .
+        run: docker build --build-arg VERSION=1.7.${{ github.run_number }} -t "$IMAGE:latest" -t "$IMAGE:1.7.${{ github.run_number }}" .
       - name: Container ausprobieren
         run: |
           mkdir "$RUNNER_TEMP/data"
@@ -75,7 +75,7 @@ jobs:
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE:latest"
-          docker push "$IMAGE:1.6.${{ github.run_number }}"
+          docker push "$IMAGE:1.7.${{ github.run_number }}"
       - name: Ist das Image ohne Anmeldung ladbar?
         if: github.ref == 'refs/heads/main'
         run: docker logout ghcr.io && docker manifest inspect "$IMAGE:latest" > /dev/null

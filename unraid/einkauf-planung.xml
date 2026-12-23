@@ -9,5 +9,6 @@
   <Overview>Einkauf planen im Heimnetz. Ohne Anmeldung, deshalb nicht ins Internet freigeben.</Overview>
   <WebUI>http://[IP]:[PORT:8098]/</WebUI>
   <Config Name="Port" Target="8098" Default="8098" Mode="tcp" Description="Adresse der Web-App im Heimnetz" Type="Port" Display="always" Required="true" Mask="false">8098</Config>
+  <Config Name="App-Updates" Target="/apps" Default="/mnt/user/Migration/apps" Mode="ro" Description="Ordner mit neuen APKs für Handy und Uhr" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/Migration/apps</Config>
   <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/einkauf" Mode="rw" Description="Planung, Fotos, Sicherungen und HA-Zugang" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/einkauf</Config>
 </Container>

@@ -1,5 +1,5 @@
 """Startet Web-App und nachgestelltes Home Assistant, bedient Weboberfläche und Handy-Oberfläche gemeinsam."""
-import http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error, functools
+import urllib.parse, http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error, functools
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 E = "todo.google_keep_einkaufsliste"; items = [{"uid": "a", "summary": "Sprite", "status": "needs_action"}, {"uid": "b", "summary": "Putenfleisch", "status": "needs_action"}]; seen = []; n = [0]
@@ -23,9 +23,9 @@ ha = http.server.ThreadingHTTPServer(("127.0.0.1", 0), HA); threading.Thread(tar
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 app = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=ROOT / "app/src/main/assets")); threading.Thread(target=app.serve_forever, daemon=True).start()
-data = tempfile.mkdtemp(); PORT = 18098; BASE = f"http://127.0.0.1:{PORT}"
+data = tempfile.mkdtemp(); appdir = tempfile.mkdtemp(); PORT = 18098; BASE = f"http://127.0.0.1:{PORT}"
 def boot():
-    p = subprocess.Popen(["node", str(ROOT / "server/server.js")], env={**os.environ, "DATA_DIR": data, "PORT": str(PORT)})
+    p = subprocess.Popen(["node", str(ROOT / "server/server.js")], env={**os.environ, "APP_DIR": appdir, "DATA_DIR": data, "PORT": str(PORT)})
     for _ in range(50):
         try: urllib.request.urlopen(BASE + "/api/hello"); return p
         except OSError: time.sleep(.1)
@@ -38,6 +38,16 @@ def req(path, body=None, method=None, **hd):
 srv = boot()
 try:
     X = {"X-Einkauf": "1"}
+    # App-Updates: Version aus der APK, Download, Prüfsumme, Fremdes wird ignoriert
+    import glob, hashlib, shutil
+    for f in sorted(glob.glob("/home/claude/apk/Einkaufen*-1.6.22.apk")) or []: shutil.copy(f, appdir)
+    pathlib.Path(appdir, "kaputt.apk").write_bytes(b"x" * 100); pathlib.Path(appdir, "notiz.txt").write_text("x")
+    L0 = json.loads(req("/api/apps")[1])
+    if L0:
+        assert sorted((a["watch"], a["versionCode"]) for a in L0) == [(False, 22), (True, 22)], L0
+        a = next(x for x in L0 if x["watch"]); s0, b0 = req("/api/apps/" + urllib.parse.quote(a["file"]))
+        assert s0 == 200 and len(b0) == a["size"] and hashlib.sha256(b0).hexdigest() == a["sha256"]
+    assert req("/api/apps/kaputt.apk")[0] == 404 and req("/api/apps/..%2Fplanung.json")[0] == 404
     assert req("/api/hello", Host="boese.example")[0] == 403 and req("/api/sync", b"{}", "POST")[0] == 403 and req("/../server.js")[0] == 404
     assert req("/api/setup", json.dumps({"url": "http://example.com", "token": "x"}).encode(), "POST", **X)[0] == 400
     with sync_playwright() as pw:
@@ -78,7 +88,13 @@ try:
         until(w, "!cfg.favs.includes('Butter')"); assert w.evaluate("photos.g_milch") == 1234
         # Plan-Editor: ziehen, vergrößern, Pfeiltasten, rückgängig, Texte, Foto, neues Feld, löschen
         w.click("#tabPlan"); w.click("#mBox"); shot(w, "22_moebel")
-        def mid(q): r = w.locator("#canvas " + q).first.bounding_box(); return r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+        def mid(q):
+            # Der Plan wird beim Abgleich neu gezeichnet, dann kurz noch einmal suchen.
+            for _ in range(20):
+                r = w.locator("#canvas " + q).first.bounding_box()
+                if r: return r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+                w.wait_for_timeout(50)
+            raise AssertionError(q)
         def pull(q, dx, dy): x, y = mid(q); w.mouse.move(x, y); w.mouse.down(); w.mouse.move(x + dx / 2, y + dy / 2); w.mouse.move(x + dx, y + dy); w.mouse.up()
         P0 = "(i=>{const b=cfg.boxes.find(b=>b.id===i);return b&&[b.x,b.y,b.w,b.h]})"
         old = w.evaluate(P0 + "('b_tier')"); pull("[data-box=b_tier]", 30, -12); new = w.evaluate(P0 + "('b_tier')"); assert new[0] > old[0] + 30 and new[1] < old[1] and new[2:] == old[2:], (old, new)

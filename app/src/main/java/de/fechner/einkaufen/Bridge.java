@@ -46,6 +46,45 @@ final class Bridge {
         return data.edit().putString(key, value).commit();
     }
 
+    /* ---------- Selbst-Update ---------- */
+    private volatile de.fechner.einkaufen.update.Aktualisierung.Neu neu;
+
+    @JavascriptInterface public String appVersion() { return String.valueOf(de.fechner.einkaufen.update.Aktualisierung.eigeneVersion(act)); }
+
+    /** Sucht bei der Web-App eine neuere Version. Antwort: {name} oder {} oder {fehler}. */
+    @JavascriptInterface public void updateCheck(final int id) {
+        planNet.execute(() -> {
+            String out;
+            try {
+                neu = de.fechner.einkaufen.update.Aktualisierung.pruefe(act, data.getString("planner", ""), false);
+                out = neu == null ? "{}" : new JSONObject().put("name", neu.name).put("mb", Math.round(neu.groesse / 1e5) / 10.0).toString();
+            } catch (Exception e) { out = "{\"fehler\":true}"; }
+            act.js("window.onResponse(" + id + ",200," + JSONObject.quote(out) + ")");
+        });
+    }
+
+    /** Leer = Installation laeuft, sonst Fehlertext. Fragt beim ersten Mal nach der Erlaubnis. */
+    @JavascriptInterface public void updateInstall(final int id) {
+        planNet.execute(() -> {
+            String out = "";
+            try {
+                if (neu == null) out = "Keine neue Version gefunden.";
+                else if (!de.fechner.einkaufen.update.Aktualisierung.erlaubt(act)) {
+                    de.fechner.einkaufen.update.Aktualisierung.erlaubnisFragen(act);
+                    out = "Erlaube „Einkaufen“ einmal, Apps zu installieren, dann noch mal tippen.";
+                } else de.fechner.einkaufen.update.Aktualisierung.installiere(act, data.getString("planner", ""), neu);
+            } catch (SecurityException e) { out = "Die Datei ist nicht mit dem Schlüssel dieser App signiert. Nichts installiert."; }
+            catch (Exception e) { out = "Das Update hat nicht geklappt."; }
+            act.js("window.onResponse(" + id + ",200," + JSONObject.quote(out) + ")");
+        });
+    }
+
+    @JavascriptInterface public String updateError() {
+        String f = de.fechner.einkaufen.update.Aktualisierung.letzterFehler(act);
+        if (!f.isEmpty()) de.fechner.einkaufen.update.Aktualisierung.merkeFehler(act, "");
+        return f;
+    }
+
     /** Liste fuer die Uhr bereitlegen, siehe Logic.watchList. */
     @JavascriptInterface public void watch(String json) { UhrDienst.sende(act, json); }
 

@@ -4,7 +4,7 @@ WORKDIR /app
 COPY server ./server
 COPY app/src/main/assets/logic.js app/src/main/assets/globus.js app/src/main/assets/sync.js app/src/main/assets/planbild.js app/src/main/assets/plan.svg ./shared/
 ARG VERSION=dev
-ENV NODE_ENV=production SHARED_DIR=/app/shared DATA_DIR=/data PORT=8098 APP_VERSION=$VERSION
+ENV APP_DIR=/apps NODE_ENV=production SHARED_DIR=/app/shared DATA_DIR=/data PORT=8098 APP_VERSION=$VERSION
 LABEL org.opencontainers.image.source=https://github.com/dfechner1980-png/einkaufen_globus_toenisforst
 VOLUME /data
 EXPOSE 8098
