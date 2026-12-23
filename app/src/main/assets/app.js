@@ -410,7 +410,7 @@ function renderSetup() {
     h('div', { className: 'btns' }, h('button', { className: 'btn sec', onclick: planConnect }, N.planner() ? 'Jetzt abgleichen' : 'Verbinden')),
     h('h2', {}, 'Glutenfrei-Regal'), h('label', { htmlFor: 'extra' }, 'Namenszusatz'),
     h('input', { type: 'text', id: 'extra', value: cfg.extra || '', maxLength: 80, autocomplete: 'off', onchange: e => { cfg.extra = e.target.value.trim(); saveCfg(); toast('Gespeichert.'); } }),
-    h('p', { className: 'hint' }, 'Artikel mit diesem Namen dahinter, zum Beispiel Brot, Cornflakes oder Nudeln, sucht die App im Glutenfrei-Regal. Käse mit dem Namen sucht sie im Kühlregal gegenüber. Mehrere Namen mit Komma trennen.'),
+    h('p', { className: 'hint' }, 'Artikel mit diesem Namen dahinter, zum Beispiel Brot, Dinos oder Cornflakes, sucht die App im Glutenfrei-Regal, Nudeln im Vorratsschrank. Käse mit dem Namen sucht sie im Kühlregal gegenüber. Mehrere Namen mit Komma trennen.'),
     h('h2', {}, 'Position im Markt (Versuch)'),
     h('label', { className: 'switch' }, h('input', { type: 'checkbox', id: 'loc', checked: prefs.locate, onchange: e => { if (e.target.checked && !N.signalsAllowed()) { e.target.checked = false; wantLocate = true; N.askSignals(); } else setLocate(e.target.checked); } }), 'In der Liste zeigen, wo ich vermutlich bin'),
     h('p', { className: 'hint' }, Object.keys(sig).length ? `Signale von ${Object.keys(sig).length} Stellen sind gemessen. Gesucht wird nur, solange die Liste offen ist.` : 'Dafür musst du beim Rundgang zuerst Signale messen.'),

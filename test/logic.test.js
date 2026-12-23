@@ -123,7 +123,8 @@ test('Glutenfrei: Zuordnung und Ergänzung einer älteren Vorlage ohne Verlust',
 test('Namenszusatz führt ins Glutenfrei-Regal, Käse ins Kühlregal gegenüber', () => {
   const c = L.applyTemplate(L.newConfig(), G); assert.equal(L.placeOf('Brot Mia', c).field.id, 'g_baeck');
   c.extra = 'Mia'; const f = n => (L.placeOf(n, c) || { field: {} }).field.id;
-  for (const n of ['Brot Mia', 'Kellogs Mia', 'Dinos Mia', 'Nudeln Mia']) assert.equal(f(n), 'g_gluten', n);
+  for (const n of ['Brot Mia', 'Kellogs Mia', 'Dinos Mia', 'Cornflakes Mia']) assert.equal(f(n), 'g_gluten', n);
+  for (const n of ['Nudeln Mia', 'Spaghetti Mia']) assert.equal(f(n), 'g_vorrat', n);
   assert.equal(f('Käse Mia'), 'g_veg'); assert.equal(L.deptOf('Käse Mia', c), 'feinkost'); assert.equal(f('Brot'), 'g_baeck'); assert.equal(f('Salami Mia'), 'g_salami');
   c.items['brot mia'] = { dept: 'brot', field: null }; assert.equal(L.deptOf('Brot Mia', c), 'brot');
   assert.equal(L.checkConfig(JSON.parse(JSON.stringify(c))).extra, 'Mia'); assert.equal(L.applyTemplate(c, G).extra, 'Mia');

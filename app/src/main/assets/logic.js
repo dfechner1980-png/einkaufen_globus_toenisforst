@@ -81,8 +81,10 @@
   function extraOf(name, cfg) {
     const words = String(cfg.extra || '').split(/[,;]/).map(norm).filter(Boolean), t = norm(name).split(' ');
     if (!words.length || !t.some(x => words.includes(x))) return null;
-    const c = classify(t.filter(x => !words.includes(x)).join(' ') || '-');
-    const r = c === 'kaese' ? ['feinkost', 'g_veg'] : !c || ['brot', 'fruehstueck', 'vorrat', 'backen', 'glutenfrei'].includes(c) ? ['glutenfrei', 'g_gluten'] : null;
+    const rest = t.filter(x => !words.includes(x)), c = classify(rest.join(' ') || '-');
+    // Glutenfreie Nudeln stehen bei den normalen Nudeln im Vorratsschrank.
+    const pasta = rest.some(x => /^(nudel|pasta|spaghetti|penne|fusilli|makkaroni|maccheroni|spirelli|tagliatelle|lasagne|farfalle|rigatoni)/.test(x));
+    const r = pasta ? ['vorrat', 'g_vorrat'] : c === 'kaese' ? ['feinkost', 'g_veg'] : !c || ['brot', 'fruehstueck', 'vorrat', 'backen', 'glutenfrei'].includes(c) ? ['glutenfrei', 'g_gluten'] : null;
     return r && cfg.depts.some(d => d.id === r[0]) ? { dept: r[0], field: cfg.fields.find(f => f.id === r[1] && f.dept === r[0]) } : null;
   }
   const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat' };
