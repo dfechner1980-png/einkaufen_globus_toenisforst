@@ -4,7 +4,7 @@ const A = '../app/src/main/assets/', S = require(A + 'sortiment.js'), G = requir
 const at = n => { const r = S.suche(L.norm(n)); return r && r.at ? r.at.regal : r && 'frisch'; };
 const FALL = { Honig: 224, 'Spagetti Nudeln': 239, 'streukäse': 302, 'bratensoße dunkel maggi': 241, meerifutter: 514, 'stängchen hunde': 517, 'Protein-Pudding Schoko': 269, Schoko: 207, Tee: 223, Eis: 259, Eier: 301, Reis: 238,
   'Glutenfreie Nudeln': 240, 'glutenfreies Brot': 263, 'TK Erbsen': 250, Kokosmilch: 249, Milch: 271, 'H-Milch': 300, Hafermilch: 300, 'laktosefreie Milch': 270, 'Thunfisch in Öl': 247, Kräuterbutter: 271, '2 x Butter': 271, 'Tomaten Suppe': 243,
-  Paprika: 'frisch', Rindergehacktes: 'frisch', Tomaten: 'frisch', Frischkäse: 'frisch', Brot: 'frisch', Xylofon: null, Triangel: null, 'vegane Salami': null };
+  Paprika: 'frisch', Rindergehacktes: 'frisch', Tomaten: 'frisch', Frischkäse: 302, 'firschkäse chilli': 302, Garnelen: 255, Brot: 'frisch', Xylofon: null, Triangel: null, 'vegane Salami': null };
 for (const [n, r] of Object.entries(FALL)) test(`Sortiment: ${n} -> ${r}`, () => assert.equal(at(n), r));
 test('Jede Fundstelle hat ein Regalfeld, und ihre Stelle liegt im Plan auf diesem Regal', () => {
   const ids = new Set(G.fields.map(f => f.id)), [bx, by, bw, bh] = G.box;
@@ -14,6 +14,10 @@ test('Jede Fundstelle hat ein Regalfeld, und ihre Stelle liegt im Plan auf diese
     if (!s.at) continue;
     const [x, y, w, h] = s.at; assert.ok(x >= bx && y >= by && x + w <= bx + bw && y + h <= by + bh && w > 5 && h > 5, t.v);
   }
+});
+test('Nachbarn an der linken Außenwand: Tür, Damenhygiene, Toilettenpapier, Weichspüler', () => {
+  const y = id => G.pos[id][1]; assert.ok(y('g_frisch') < y('g_damen') && y('g_damen') < y('g_klo') && y('g_klo') < y('g_weich2')); assert.ok(G.pos.g_oel[1] < G.pos.g_gewuerz[1]);
+  for (const f of G.fields) { const [x, y, w, h] = G.pos[f.id], [a, b, c, d] = G.box; assert.ok(x >= a && y >= b && x + w <= a + c && y + h <= b + d, f.id); }
 });
 test('Meter zählen von links nach rechts vor dem Regal', () => {
   const y = (r, m) => S.stelle({ regal: r, von: m, bis: m }).at[1];

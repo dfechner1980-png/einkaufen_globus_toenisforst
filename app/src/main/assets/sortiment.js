@@ -15,6 +15,10 @@ eier=301/5-10
 butter|markenbutter|margarine=271/9-11
 kräuterbutter=271/9/1
 trinkjoghurt|joghurtdrink=271/7
+ayran=271/7-8
+skyr=270/3
+frischkäse|philadelphia=302/1-3
+harzer|handkäse=303/10
 buttermilch=271/5-8?
 laktosefrei milch|laktosefrei sahne|laktosefrei quark|laktosefrei schmand|laktosefrei joghurt|laktosefrei creme fraiche|laktosefrei frischkäse=270/1-3
 sahne|schlagsahne|kochsahne=270/4-6
@@ -66,6 +70,15 @@ klöße|tk klöße|tk knödel=251/4/1
 rahmspinat|spinat|tk spinat=250/1
 tk gemüse|tk bohnen|tk erbsen|tk möhren|tk brokkoli|tiefkühlgemüse=250/1-6
 fischstäbchen|backfisch=253/1-2
+tk lachs|tk fisch|seelachsfilet|wildlachsfilet=253/5-9
+garnelen|tk garnelen|shrimps=255/1-3?
+tk lasagne=255/3/5
+chicken nuggets|nuggets=258/2-5
+frühlingsrollen=258/1/4
+tk kräuter|tk petersilie=252/6/2
+proteinriegel|eiweißriegel=226/1-5
+pumpernickel=232/4
+instantnudeln|yum yum|cup noodles=242/2-5
 tk schnitzel=254/1
 tk beeren|tk erdbeeren|tk himbeeren|tk obst|beerenmischung=259/17-19
 eis!|vanilleeis|eiscreme|speiseeis=259/15-18
@@ -125,7 +138,8 @@ puddingpulver=236/1-3
 backmischung|kuchenmischung=236/5
 kartoffelpüree=238/1/1
 knödel|semmelknödel|kartoffelknödel|knödelpulver=238/1-2
-reis|basmatireis|risottoreis=238/5/1
+reis|basmatireis|risottoreis=238/4-7
+sushireis=249/9/5
 paniermehl|semmelbrösel|panko=238/9-10
 spaghetti nudeln|spaghetti=239/8
 nudeln|penne|fusilli|spirelli|makkaroni|tagliatelle|lasagneplatten=239/1-8
@@ -224,6 +238,9 @@ servietten=404/3
 glühbirne|glühbirnen|led lampe=522/4
 taschenlampe=522/5
 katzenfutter=510/5?
+katzentrockenfutter|katzenfutter trocken=500/11-13
+katzensnack|katzenleckerli=512/2-4
+hundenassfutter|hundefutter nass=519/1-6
 katzenstreu=513/1-4
 meerschweinchenfutter|meerifutter|meerschweinfutter|nagerfutter|kaninchenfutter|hamsterfutter=514/3-4
 heu|einstreu=515/1/2
@@ -244,14 +261,14 @@ hundefutter=521/6-13`;
     238: ['g_reis', [975, 513, 11, 154], 'l', 10], 239: ['g_vorrat', [965, 513, 10, 154], 'r', 10], 240: ['g_vorrat:6 g_nsauce', [935, 513, 11, 153], 'l', 10], 241: ['g_fond', [925, 513, 10, 153], 'r', 10],
     242: ['g_suppen', [897, 550, 11, 116], 'l', 7], 243: ['g_fertig', [887, 550, 10, 116], 'r', 7], 244: ['g_obstk:5 g_tomate', [860, 505, 11, 161], 'l', 10], 245: ['g_gurken', [850, 505, 10, 161], 'r', 10],
     246: ['g_dosen', [824, 550, 11, 116], 'l', 7], 247: ['g_fischk', [814, 550, 10, 116], 'r', 7], 248: ['g_senf', [787, 505, 11, 161], 'l', 10], 249: ['g_asien', [777, 505, 10, 161], 'r', 10],
-    250: 'g_tkgem', 251: 'g_pommes', 253: 'g_tkfl', 254: 'g_tkfl', 256: 'g_pizza', 257: 'g_pizza', 258: ['g_torte', [628, 467, 22, 205], 'l', 22], 259: ['g_torte', [607, 467, 21, 205], 'r', 22],
+    226: ['g_protein', [1192, 437, 10, 87], 'r', 6], 227: ['g_aufstrich', [1165, 436, 11, 88], 'l', 6], 232: ['g_dauerbrot', [1077, 451, 10, 72], 'r', 5], 250: 'g_tkgem', 251: 'g_pommes', 252: 'g_tkgem', 253: 'g_tkfisch', 254: 'g_tkfl', 255: 'g_tkfl', 256: 'g_pizza', 257: 'g_pizza', 258: ['g_torte', [628, 467, 22, 205], 'l', 22], 259: ['g_torte', [607, 467, 21, 205], 'r', 22],
     260: 'g_gefl', 261: 'g_gefl', 263: ['g_gluten', [561, 576, 12, 91], 'r', 5], 264: ['g_veg:6 g_fifein', [517, 444, 20, 225], 'l', 13], 265: ['g_frnud', [497, 444, 20, 225], 'r', 13],
     267: 'g_salami', 268: ['g_wurst', [399, 444, 19, 224], 'l', 13], 269: ['g_dessert', [380, 444, 19, 224], 'r', 13], 270: ['g_jogh', [341, 444, 20, 224], 'l', 13], 271: ['g_milch:4 g_drink:8 g_butter', [321, 444, 20, 224], 'r', 13],
     300: ['g_hmilch', [100, 357, 104, 14], '>', 7], 301: ['g_eier', [204, 357, 102, 14], '>', 10], 302: ['g_frisch:5 g_feta:8 g_reibe', [94, 398, 14, 213], 'l', 13], 303: ['g_kauf:4 g_stueck:7 g_weich', [120, 592, 163, 13], '<', 10],
-    304: 'g_damen', 305: ['g_damen', [120, 606, 163, 12], '>', 10], 306: ['g_rasur', [131, 645, 114, 10], '<', 7], 307: ['g_zahn', [131, 655, 114, 11], '>', 7], 308: ['g_seife', [131, 680, 114, 10], '<', 7], 309: ['g_deo', [131, 690, 114, 11], '>', 7],
-    310: ['g_hand', [131, 716, 114, 10], '<', 7], 311: ['g_dusch', [131, 726, 114, 11], '>', 7], 312: ['g_weich2:9 g_klo', [94, 642, 14, 349], 'l', 18], 314: ['g_gesicht', [131, 764, 97, 11], '>', 7], 316: ['g_haar', [131, 802, 103, 11], '>', 7], 317: ['g_haar', [131, 829, 112, 10], '<', 7],
+    304: 'g_pflaster', 305: ['g_damen', [94, 642, 14, 153], 'l', 9], 306: ['g_rasur', [131, 645, 114, 10], '<', 7], 307: ['g_zahn', [131, 655, 114, 11], '>', 7], 308: ['g_seife', [131, 680, 114, 10], '<', 7], 309: ['g_deo', [131, 690, 114, 11], '>', 7],
+    310: ['g_hand', [131, 716, 114, 10], '<', 7], 311: ['g_dusch', [131, 726, 114, 11], '>', 7], 312: 'g_weich2:9 g_klo', 319: 'g_schmink', 314: ['g_gesicht', [131, 764, 97, 11], '>', 7], 316: ['g_haar', [131, 802, 103, 11], '>', 7], 317: ['g_haar', [131, 829, 112, 10], '<', 7],
     320: ['g_taschen', [131, 875, 112, 11], '>', 7], 321: ['g_kuechenr', [131, 901, 112, 10], '<', 7], 322: ['g_wasch', [131, 911, 112, 11], '>', 7], 323: ['g_wasch', [131, 936, 97, 10], '<', 7], 325: ['g_spuel', [131, 974, 97, 10], '<', 7], 326: ['g_putz', [131, 984, 97, 11], '>', 7], 327: 'g_wc',
-    404: 'g_deko', 405: 'g_kueche', 406: 'g_deko', 412: 'g_kueche', 413: 'g_kueche', 500: ['g_baby:9 g_kueche:12 g_tier', [325, 843, 205, 9], '>', 13], 502: 'g_baby', 510: 'g_tier', 513: 'g_tier', 514: 'g_tier', 515: 'g_tier', 516: 'g_tier', 517: 'g_tier', 521: 'g_tier', 522: 'g_licht',
+    404: 'g_deko', 405: 'g_kueche', 406: 'g_deko', 412: 'g_kueche', 413: 'g_kueche', 500: ['g_baby:9 g_kueche:12 g_tier', [325, 843, 205, 9], '>', 13], 502: 'g_baby', 510: 'g_tier', 512: 'g_tier', 513: ['g_streu', [439, 873, 8, 103], 'r', 6], 514: ['g_nager', [447, 873, 8, 103], 'l', 6], 515: ['g_nager', [476, 873, 8, 74], 'r', 5], 516: ['g_tier', [484, 873, 8, 74], 'l', 5], 517: ['g_hsnack', [513, 873, 8, 74], 'r', 5], 519: ['g_tier', [554, 873, 8, 78], 'r', 5], 521: 'g_tier', 522: 'g_licht',
     608: 'g_energy', 609: 'g_cola', 610: 'g_wasser', 611: 'g_sirup', 612: 'g_saft'
   };
   const FOLD = s => s.toLowerCase().replace(/[-–/]/g, ' ').replace(/è|é|ê/g, 'e').replace(/î/g, 'i').replace(/ß/g, 'ss').replace(/sauce/g, 'sosse').replace(/\s+/g, ' ').trim();

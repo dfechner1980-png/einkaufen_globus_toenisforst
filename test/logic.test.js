@@ -156,5 +156,5 @@ test('Neue Regalinhalte kommen dazu, eigene bleiben, Vermutetes wird bestätigt'
   const j = c.fields.find(f => f.id === 'g_jogh'); j.content.alle = 'Naturjoghurt, Sahne?, Skyr';
   assert.ok(L.upgradeTemplate(c, G)); const a = j.content.alle.split(', ');
   assert.ok(a.includes('Skyr') && a.includes('Sahne') && !a.includes('Sahne?') && a.includes('Schmand'));
-  assert.equal(L.placeOf('Schlagsahne', c).field.id, 'g_jogh'); assert.equal(L.placeOf('Heu', c).field.id, 'g_tier');
+  assert.equal(L.placeOf('Schlagsahne', c).field.id, 'g_jogh'); assert.equal(L.placeOf('Heu', c).field.id, 'g_nager');
 });
