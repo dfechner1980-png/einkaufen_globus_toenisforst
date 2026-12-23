@@ -34,3 +34,6 @@ test('Tierbereich wie im Video: von links nach rechts Katze, Streu, Heu, Hundesn
   assert.deepEqual(reihe, [...reihe].sort((a, b) => a - b));
   const luecke = [530, 550]; assert.ok(x(513) < luecke[0] && x(515) >= luecke[1], 'Lücke im Querregal liegt zwischen Streu und Heu');
 });
+test('Jedes Regal der Vorlage hat eine bekannte Farbgruppe', () => {
+  for (const b of L.applyTemplate(L.newConfig(), G).boxes) assert.ok(L.KINDS[b.kind], b.id + ': ' + b.kind);
+});
