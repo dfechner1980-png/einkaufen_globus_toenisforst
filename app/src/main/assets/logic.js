@@ -93,7 +93,9 @@
     const l = cfg.items[norm(name)];
     const has = id => cfg.depts.some(d => d.id === id), x = l && l.dept ? null : extraOf(name, cfg);
     if (x) return x.dept;
-    const id = (l && l.dept) || classify(name);
+    let id = (l && l.dept) || classify(name);
+    // Unbekannte Wörter: steht der Name wörtlich auf einem Regalfeld, zählt dessen Abteilung.
+    if (!id) { const n = norm(name), f = cfg.fields.find(f => Object.values(f.content || {}).some(t => t.split(/[,;\n]/).some(p => { p = norm(p.replace(/\?\s*$/, '')); return p.length > 2 && (p === n || stem(p) === stem(n)); }))); if (f) return f.dept; }
     // Ältere Karten kennen die feineren Abteilungen noch nicht.
     return has(id) ? id : has(OLD[id]) ? OLD[id] : null;
   }
@@ -284,6 +286,18 @@
     if (cfg.template < 2) for (const f of tpl.fields) if (!cfg.fields.some(x => x.id === f.id)) cfg.fields.push(JSON.parse(JSON.stringify(f)));
     if (cfg.template < 3) cfg.boxes = JSON.parse(JSON.stringify(tpl.boxes));
     if (cfg.template < 4) for (const b of cfg.boxes || []) if (b.id === 'b_socken' && b.name === 'Strümpfe, Socken') b.name = 'Tschibo';
+    // Neue Erkenntnisse zu Regalinhalten ergänzen, ohne eigene Einträge zu verlieren: Vermutetes wird bestätigt.
+    if (cfg.template < 5) for (const t of tpl.fields.filter(x => ['g_wurst', 'g_jogh', 'g_drink', 'g_butter', 'g_feta', 'g_frisch', 'g_tier', 'g_putz', 'g_gluten', 'g_truhen', 'g_klo', 'g_veg', 'g_pizza', 'g_tkfl', 'g_torte', 'g_tkgem', 'g_pommes', 'g_suess', 'g_vorrat', 'g_frueh'].includes(x.id))) {
+      const f = cfg.fields.find(x => x.id === t.id); if (!f) continue;
+      for (const k of ['alle', 'oben', 'mitte', 'unten']) {
+        const own = (f.content[k] || '').split(',').map(x => x.trim()).filter(Boolean);
+        for (const w of (t.content[k] || '').split(',').map(x => x.trim()).filter(Boolean)) {
+          const base = w.replace(/\?$/, ''), i = own.findIndex(x => x.replace(/\?$/, '').toLowerCase() === base.toLowerCase());
+          if (i < 0) own.push(w); else if (own[i].endsWith('?') && !w.endsWith('?')) own[i] = w;
+        }
+        f.content[k] = own.join(', ').slice(0, 500);
+      }
+    }
     cfg.template = tpl.version;
     return true;
   }

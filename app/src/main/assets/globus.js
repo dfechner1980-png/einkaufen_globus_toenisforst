@@ -19,39 +19,39 @@
     ['g_wein', 'getraenke', 'Wein und Spirituosen', 'im Markt hinter dem Obst', [1342, 440, 178, 230], { alle: 'Wein, Rotwein, Weißwein, Sekt?' }],
     ['g_toast', 'brot', 'Abgepacktes Brot', 'Rückwand, rechts von der Bäckerei', [1172, 374, 188, 18], { alle: 'Toast, Toastbrot' }],
     ['g_baeck', 'brot', 'Bäckerei', 'Mitte der Rückwand', [800, 374, 260, 80], { alle: 'Brot, Brötchen, Baguette?, Kuchen?' }],
-    ['g_frueh', 'fruehstueck', 'Frühstück', 'hinter der Bäckerei-Ecke, vor dem Wein', [1044, 440, 256, 112], { alle: 'Kaffee, Tee, Müsli, Cornflakes?, Kellogs?' }],
-    ['g_suess', 'suess', 'Süßwaren', 'am Hauptgang neben dem Frühstück', [1044, 562, 256, 108], { alle: 'Schokolade, Kekse, Weingummi?, Gummibärchen?' }],
-    ['g_vorrat', 'vorrat', 'Vorratsschrank', 'gegenüber der Bäckerei', [810, 490, 220, 180], { alle: 'Nudeln, Ketchup, Konserven, Tomatensoße?, Nudelsoße, Reis?' }],
-    ['g_gluten', 'glutenfrei', 'Glutenfrei-Regal', 'am Hauptgang, hinter dem Geflügelregal', [563, 546, 32, 124], { alle: 'Glutenfrei, Glutenfreie, Glutenfreies, Schär, Dinos' }],
+    ['g_frueh', 'fruehstueck', 'Frühstück', 'hinter der Bäckerei-Ecke, vor dem Wein', [1044, 440, 256, 112], { alle: 'Kaffee, Kaffeepads, Kaffeekapseln, Kaffeefilter, Tee, Müsli, Granola, Haferflocken, Porridge, Cornflakes, Kellogs, Smacks, Knäckebrot, Reiswaffeln, Honig, Marmelade, Konfitüre, Nutella' }],
+    ['g_suess', 'suess', 'Süßwaren', 'am Hauptgang neben dem Frühstück, mit Chips und Knabberzeug', [1044, 562, 256, 108], { alle: 'Schokolade, Kekse, Bonbons, Werthers?, Riesen?, Pralinen, Fruchtgummi, Gummibärchen, Haribo, Lakritz, Süße Backwaren, Chips, Pringles, Tortilla-Chips, Salzstangen, Saltletts, Popcorn, Erdnüsse?, Knabberzeug' }],
+    ['g_vorrat', 'vorrat', 'Vorratsschrank', 'gegenüber der Bäckerei', [810, 490, 220, 180], { alle: 'Nudeln, Spaghetti, Barilla, Nudelsoße, Pesto, Tomatensoße, Passata, Gehackte Tomaten, Tomatenmark, Ketchup, Senf, Mayonnaise, Remoulade, Konserven, Thunfisch, Fischkonserven, Apfelmus, Obstkonserven, Ananas, Würstchen im Glas, Bockwurst, Brühe, Fond, Soßenbinder?, Miracoli, Fertiggerichte, Reis, Semmelbrösel, Paniermehl, Backerbsen' }],
+    ['g_gluten', 'glutenfrei', 'Glutenfrei-Regal', 'am Hauptgang, hinter dem Geflügelregal', [563, 546, 32, 124], { alle: 'Glutenfrei, Glutenfreie, Glutenfreies, Schär, Alnavit, Schnitzer, Dinos, Biosaurus, Glutenfreie Cornflakes, Glutenfreies Brot, Zwieback?, Pizzaboden?' }],
     ['g_hmilch', 'eier', 'H-Milch-Regal', 'Rückwand, ganz hinten links', [112, 374, 100, 18], { alle: 'H-Milch' }],
     ['g_eier', 'eier', 'Eier-Regal', 'Rückwand, links neben der Fleischtheke', [214, 374, 100, 18], { alle: 'Eier' }],
-    ['g_klo', 'drogerie', 'Papierregal', 'linke Außenwand, vorne', [68, 822, 18, 130], { alle: 'Toilettenpapier, Feuchtes Toilettenpapier?' }],
-    ['g_putz', 'haushalt', 'Waschen und Putzen', 'vordere Wand, ganz links', [112, 1088, 180, 22], { alle: 'Reiniger, Putzmittel, Spülmittel?, Waschmittel?' }],
-    ['g_tier', 'tier', 'Tiernahrung', 'zwischen Elektro und Drogerie', [332, 932, 290, 62], { alle: 'Hundefutter, Katzenfutter, Leckerli?' }],
+    ['g_klo', 'drogerie', 'Papierregal', 'Wand „Körperpflege“ bis zur Ecke „Waschen & Putzen“', [68, 822, 18, 130], { alle: 'Toilettenpapier, Klopapier, Hakle, Zewa, Küchenrolle, Küchentücher, Taschentücher, Kosmetiktücher, Feuchtes Toilettenpapier?' }],
+    ['g_putz', 'haushalt', 'Waschen und Putzen', 'vordere Wand links, Schild „Waschen & Putzen“', [112, 1088, 180, 22], { alle: 'Reiniger, Putzmittel, Spülmittel, Waschmittel, Ariel, Persil, Weichspüler, Perwoll, Feinwaschmittel, Spülmaschinentabs?, Schuhpflege?' }],
+    ['g_tier', 'tier', 'Tiernahrung', 'zwischen Elektro und Drogerie', [332, 932, 290, 62], { alle: 'Hundefutter, Katzenfutter, Hundesnacks, Leckerli, Kauknochen?, Nagerfutter, Kaninchenfutter, Heu, Einstreu, Katzenstreu?' }],
     ['g_reibe', 'kaese', 'Käsemarkt, erste Türen', 'linke Außenwand, gleich hinter der H-Milch', [68, 400, 20, 70], { alle: 'Streukäse?, Reibekäse?, Geriebener Käse?' }],
-    ['g_feta', 'kaese', 'Käsemarkt, Mitte', 'Schild „Feta/Mozzarella“', [68, 470, 20, 70], { alle: 'Feta, Mozzarella' }],
-    ['g_frisch', 'kaese', 'Käsemarkt, letzte Türen', 'linke Außenwand, grüne Schilder', [68, 540, 20, 66], { alle: 'Frischkäse?' }],
+    ['g_feta', 'kaese', 'Käsemarkt, Mitte', 'Schilder „Schmelzkäse“, dann „Feta/Mozzarella“', [68, 470, 20, 70], { alle: 'Feta, Mozzarella, Schmelzkäse, Scheibletten?, Brunch?' }],
+    ['g_frisch', 'kaese', 'Käsemarkt, letzte Türen', 'linke Außenwand, Schilder „Frischkäse“', [68, 540, 20, 66], { alle: 'Frischkäse, Philadelphia?, Kräuterfrischkäse?' }],
     ['g_weich', 'kaese', 'Käsereihe links', 'Schild „Weichkäse“, gegenüber vom Käsemarkt', [128, 640, 60, 18], { alle: 'Weichkäse, Camembert?, Brie?' }],
     ['g_stueck', 'kaese', 'Käsereihe Mitte', 'Schild „Käse am Stück“', [188, 640, 40, 18], { alle: 'Käse am Stück, Parmesan?' }],
     ['g_kauf', 'kaese', 'Käsereihe rechts', 'Schild „Käseaufschnitt“, zum Milchregal hin', [228, 640, 56, 18], { alle: 'Käseaufschnitt, Käse, Gouda?, Emmentaler?' }],
     ['g_milch', 'milch', 'Milchwand, erste 6 Türen', 'Schild „Frischmilch“, ab der Fleischtheke gezählt', [310, 432, 20, 62], { alle: 'Milch, Frischmilch, Vollmilch', mitte: 'Protein-Milch, Bio-Milch' }],
-    ['g_drink', 'milch', 'Milchwand, Mitte', 'Schild „Milchgetränke“, rund 10 Türen', [310, 494, 20, 104], { alle: 'Actimel, Trinkjoghurt, Caffè Latte, Eiskaffee', mitte: 'Müllermilch', unten: 'Kakao?, Buttermilch?, Kefir?' }],
-    ['g_butter', 'milch', 'Milchwand, hintere Türen', 'Schild „Butter/Margarine“, zum Hauptgang hin', [310, 598, 20, 72], { alle: 'Butter, Margarine' }],
-    ['g_jogh', 'milch', 'Rückseite der Milchwand', 'Schild „Naturjoghurt“, gleich an der Fleischtheke', [330, 432, 20, 110], { alle: 'Naturjoghurt, Joghurt, Sahne?, Schmand?, Quark?' }],
+    ['g_drink', 'milch', 'Milchwand, Mitte', 'Schild „Milchgetränke“, rund 10 Türen', [310, 494, 20, 104], { alle: 'Actimel, Trinkjoghurt, Caffè Latte, Eiskaffee, Ayran, Kefir', mitte: 'Müllermilch', unten: 'Kakao?, Buttermilch?' }],
+    ['g_butter', 'milch', 'Milchwand, hintere Türen', 'Schild „Butter/Margarine“, zum Hauptgang hin', [310, 598, 20, 72], { alle: 'Butter, Margarine, Kerrygold, Streichzart, Kräuterbutter?, Rama?' }],
+    ['g_jogh', 'milch', 'Rückseite der Milchwand', 'Rückseite der Milchwand, Schilder „Sahne/Schmand“ und „Laktosefrei“', [330, 432, 20, 110], { alle: 'Naturjoghurt, Joghurt, Sahne, Schlagsahne, Kochsahne, Schmand, Saure Sahne?, Crème fraîche?, Laktosefrei, Quark?' }],
     ['g_salami', 'wurst', 'Wurstreihe, erste Türen', 'Schild „Salami“, ab der Fleischtheke gezählt', [384, 432, 28, 70], { alle: 'Salami' }],
-    ['g_wurst', 'wurst', 'Wurstreihe', 'zwischen Milchwand und Sushi-Insel', [384, 432, 28, 238], { alle: 'Wurst, Aufschnitt, Schinken?, Würstchen?' }],
-    ['g_truhen', 'fleisch', 'Fleischtheke und Truhen', 'Rückwand, die Truhen stehen direkt davor', [318, 374, 326, 54], { alle: 'Fleisch, Hackfleisch?, Gehacktes?, Rindfleisch?, Schweinefleisch?, Schnitzel?, Steak?, Bratwurst?' }],
+    ['g_wurst', 'wurst', 'Wurstreihe', 'zwischen Milchwand und Sushi-Insel, nach der Salami: Aufschnitt, Aspik, Streichwurst, Würste', [384, 432, 28, 238], { alle: 'Wurst, Aufschnitt, Brühwurst, Fleischwurst?, Mortadella?, Aspik, Sülze, Streichwurst, Leberwurst, Teewurst, Mettwurst?, Würstchen, Wiener?, Schinken?' }],
+    ['g_truhen', 'fleisch', 'Fleischtheke und Truhen', 'Rückwand, die SB-Truhen mit abgepacktem Fleisch stehen direkt davor', [318, 374, 326, 54], { alle: 'Fleisch, Hackfleisch?, Gehacktes?, Rindfleisch?, Schweinefleisch?, Schnitzel?, Steak?, Bratwurst?, Gulasch?' }],
     ['g_fisch', 'fleisch', 'Fischtheke', 'zwischen Bäckerei und Fleischtheke', [648, 374, 108, 20], { alle: 'Fisch, Forelle?, Lachs?' }],
     ['g_fifein', 'feinkost', 'Feinkostreihe, erste Hälfte', 'Schild „Fischfeinkost“, ab der Fleischtheke', [506, 432, 28, 112], { alle: 'Räucherlachs, Hering?, Matjes?' }],
-    ['g_veg', 'feinkost', 'Feinkostreihe, hintere Hälfte', 'Schild „Vegetarisch/Vegan“, am Hauptgang', [506, 544, 28, 126], { alle: 'Vegetarisch, Vegan, Tofu?' }],
+    ['g_veg', 'feinkost', 'Feinkostreihe, hintere Hälfte', 'Schild „Vegetarisch/Vegan“, am Hauptgang', [506, 544, 28, 126], { alle: 'Vegetarisch, Vegan, Tofu, Tempeh, Veganer Käse, Veggie-Hack, Planted, Rügenwalder Veggie?, Falafel?' }],
     ['g_sushi', 'feinkost', 'Sushi-Insel', 'zwischen Wurst und Feinkost', [436, 436, 46, 172], { alle: 'Sushi, Sojasoße' }],
     ['g_gefl', 'gefluegel', 'Geflügelregal', 'kurzer Block gegenüber der Fleischtheke', [556, 432, 46, 74], { alle: 'Geflügel, Hähnchen, Putenfleisch?, Hähnchenbrust?, Putenbrust?, Hähnchenfleisch?' }],
-    ['g_torte', 'tk', 'Tiefkühlreihe 1', 'Schild „Torten/Kuchen“, neben dem Geflügel', [624, 446, 30, 224], { alle: 'Torte, Tiefkühltorte, Tiefkühlkuchen' }],
+    ['g_torte', 'tk', 'Tiefkühlreihe 1', 'Tiefkühl, Schilder „Torten/Kuchen“, davor „Brötchen/Teige“', [624, 446, 30, 224], { alle: 'Torte, Tiefkühltorte, Tiefkühlkuchen, Aufbackbrötchen, Tiefkühlbrötchen, Blätterteig?, Pizzateig?' }],
     ['g_eis', 'tk', 'Tiefkühlreihe 1, Stirnseite', 'zur Fleischtheke hin', [624, 432, 30, 14], { alle: 'Eis, Speiseeis, Vanilleeis, Eiscreme' }],
-    ['g_pizza', 'tk', 'Tiefkühlreihe 2, Stirnseite', 'zur Fischtheke hin', [684, 432, 32, 16], { alle: 'Pizza, Tiefkühlpizza' }],
-    ['g_tkfl', 'tk', 'Tiefkühlreihe 2', 'Schild „Fleisch“', [684, 448, 32, 84], { alle: 'Nuggets?, Chicken Nuggets?, Tiefkühlfleisch' }],
-    ['g_tkgem', 'tk', 'Tiefkühlreihe 3', 'Schild „Gemüse“, neben dem Vorratsschrank', [742, 432, 32, 100], { alle: 'Tiefkühlgemüse, Spinat, Rahmspinat, Erbsen?' }],
-    ['g_pommes', 'tk', 'Tiefkühlreihe 3, hinten', 'zum Hauptgang hin', [742, 560, 32, 110], { alle: 'Pommes, Kroketten?' }]
+    ['g_pizza', 'tk', 'Tiefkühlreihe 2, Stirnseite', 'Tiefkühl, Schilder „Pizza“', [684, 432, 32, 16], { alle: 'Pizza, Tiefkühlpizza, Ristorante, Tradizionale, Ofenfrische, Flammkuchen?' }],
+    ['g_tkfl', 'tk', 'Tiefkühlreihe 2', 'Tiefkühlreihe 2, Schilder „Snacks“, „Fleisch“, „Fertiggerichte“, „Meeresfrüchte“, „Fisch“', [684, 448, 32, 84], { alle: 'Nuggets, Chicken Nuggets, Fingerfood, Snacks, Frühlingsrollen?, Tiefkühlfleisch, Cordon Bleu, Burger, Gyros?, Tiefkühl-Fertiggerichte, Garnelen, Meeresfrüchte, Fischstäbchen, Schlemmerfilet, Tiefkühlfisch' }],
+    ['g_tkgem', 'tk', 'Tiefkühlreihe 3', 'Tiefkühlreihe 3, Schilder „Gemüse“ und „Kräuter“', [742, 432, 32, 100], { alle: 'Tiefkühlgemüse, Spinat, Rahmspinat, Erbsen, Brokkoli, Bohnen?, Rosenkohl?, Gemüsepfanne, Tiefkühlkräuter, Kräuter' }],
+    ['g_pommes', 'tk', 'Tiefkühlreihe 3, hinten', 'Tiefkühlreihe 3, Schilder „Kartoffelprodukte“', [742, 560, 32, 110], { alle: 'Pommes, Pommes frites, Kroketten, Rösti, Bratkartoffeln, Wedges, Kartoffelprodukte' }]
   ];
   const pos = {
     getraenke: [1565, 412, 200, 690], obst: [1342, 724, 216, 386], brot: [800, 374, 560, 80], fruehstueck: [1044, 440, 256, 112], suess: [1044, 562, 256, 108],
@@ -130,6 +130,6 @@
   const boxes = B.map(([id, kind, x, y, w, h, name = '', o = {}]) => ({ id, kind, x, y, w, h, name, sub: '', side: 'innen', size: 18, n: 0, ...o }));
   // Abteilungen, deren Lage sich nach Möbeln richtet statt nach Regalfeldern
   const at = { obst: ['b_obst1', 'b_obst2'], backen: ['b_vorrat'], drogerie: ['b_drog', 'b_klo'], tier: ['b_tier'] };
-  root.Globus = { version: 4, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
+  root.Globus = { version: 5, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);

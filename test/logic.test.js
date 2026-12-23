@@ -149,3 +149,12 @@ test('Uhr: eigene Felder einer Abteilung bilden ein Regal', () => {
   const r = L.watchList([{ uid: '1', name: 'Hähnchenschenkel' }, { uid: '2', name: 'Putenbrust' }], c);
   assert.equal(r.length, 1); assert.deepEqual(r[0].artikel.map(a => a.ort), ['Feld 1, oben', 'Feld 2, oben']);
 });
+
+test('Neue Regalinhalte kommen dazu, eigene bleiben, Vermutetes wird bestätigt', () => {
+  const L = require('../app/src/main/assets/logic.js'), G = require('../app/src/main/assets/globus.js');
+  const c = L.applyTemplate(L.newConfig(), G); c.template = 4;
+  const j = c.fields.find(f => f.id === 'g_jogh'); j.content.alle = 'Naturjoghurt, Sahne?, Skyr';
+  assert.ok(L.upgradeTemplate(c, G)); const a = j.content.alle.split(', ');
+  assert.ok(a.includes('Skyr') && a.includes('Sahne') && !a.includes('Sahne?') && a.includes('Schmand'));
+  assert.equal(L.placeOf('Schlagsahne', c).field.id, 'g_jogh'); assert.equal(L.placeOf('Heu', c).field.id, 'g_tier');
+});
