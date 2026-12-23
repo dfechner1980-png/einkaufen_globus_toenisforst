@@ -29,3 +29,8 @@ test('Selbst Gemerktes schlägt das Sortiment, die Regalnummer kommt nur beim se
   c.items.honig = { dept: 'fruehstueck', field: 'g_honig', height: '', note: 'links' }; assert.match(L.placeOf('Honig', c).ort, /224/);
   c.fields = c.fields.filter(f => f.id !== 'g_senf'); assert.equal(L.deptOf('Senf', c), 'vorrat');
 });
+test('Tierbereich wie im Video: von links nach rechts Katze, Streu, Heu, Hundesnacks, Hundefutter', () => {
+  const x = r => S.stelle({ regal: r, von: 1, bis: 1 }).at[0], reihe = [510, 512, 513, 514, 515, 516, 517, 518, 519].map(x);
+  assert.deepEqual(reihe, [...reihe].sort((a, b) => a - b));
+  const luecke = [530, 550]; assert.ok(x(513) < luecke[0] && x(515) >= luecke[1], 'Lücke im Querregal liegt zwischen Streu und Heu');
+});

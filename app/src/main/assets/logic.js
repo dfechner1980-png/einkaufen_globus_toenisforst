@@ -94,7 +94,7 @@
   const DRY = ['gewuerz', 'fruehstueck', 'suess', 'backen', 'vorrat', 'drogerie', 'haushalt'];
   /** Fundstelle laut Sortiment des Marktes, wenn der Plan das Regalfeld kennt. */
   function shelfInfo(name, cfg, dept) {
-    const so = cfg.template >= 11 && SO(), r = so && so.suche(norm(name));
+    const so = cfg.template >= 12 && SO(), r = so && so.suche(norm(name));
     if (!r || !r.at) return null;
     const s = so.stelle(r.at), f = s && cfg.fields.find(x => x.id === s.field);
     if (!f || (dept && f.dept !== dept)) return null;
@@ -331,8 +331,8 @@
       return t ? { ...b, x: t.x, y: t.y, w: t.w, h: t.h, side: t.side } : b;
     });
     // Ab Version 9 steht jedes Regal einzeln im Plan. Die großen Sammelfelder werden zu genauen Regalen; eigene Wörter darin bleiben.
-    if (cfg.template < 11) {
-      const bekannt = (cfg.template < 9 ? tpl.alteFelder : cfg.template < 10 ? tpl.felder9 : tpl.felder10).split(' '), neu9 = tpl.felder10.split(' ').filter(x => !tpl.alteFelder.split(' ').includes(x)), geaendert = ['g_frueh', 'g_suess', 'g_vorrat', 'g_klo', 'g_putz', 'g_tier', 'g_gewuerz', 'g_oel', 'g_tkfl', 'g_tkgem', 'g_pommes', 'g_pizza', 'g_wein', ...neu9];
+    if (cfg.template < 12) {
+      const bekannt = (cfg.template < 9 ? tpl.alteFelder : cfg.template < 10 ? tpl.felder9 : cfg.template < 11 ? tpl.felder10 : tpl.felder11).split(' '), neu9 = tpl.felder11.split(' ').filter(x => !tpl.alteFelder.split(' ').includes(x)), geaendert = ['g_frueh', 'g_suess', 'g_vorrat', 'g_klo', 'g_putz', 'g_tier', 'g_gewuerz', 'g_oel', 'g_tkfl', 'g_tkgem', 'g_pommes', 'g_pizza', 'g_wein', ...neu9];
       const ids = new Set(tpl.boxes.map(b => b.id)), weg = new Set(tpl.weg), copy = x => JSON.parse(JSON.stringify(x));
       cfg.boxes = [...copy(tpl.boxes), ...(cfg.boxes || []).filter(b => !ids.has(b.id) && !weg.has(b.id))];
       const words = f => Object.values(f.content).join(',').split(',').map(x => norm(x.replace(/\?\s*$/, ''))), known = new Set([...tpl.fields.flatMap(words), ...tpl.alteWorte.split(',').map(norm)]);

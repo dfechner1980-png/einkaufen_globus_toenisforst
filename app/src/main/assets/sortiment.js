@@ -238,8 +238,8 @@ teelichter|kerzen=406/4
 servietten=404/3
 glühbirne|glühbirnen|led lampe=522/4
 taschenlampe=522/5
-katzenfutter=510/5?
-katzentrockenfutter|katzenfutter trocken=500/11-13
+katzenfutter=510/5
+katzentrockenfutter|katzenfutter trocken=500/12-13
 katzensnack|katzenleckerli=512/2-4
 hundenassfutter|hundefutter nass=519/1-6
 katzenstreu=513/1-4
@@ -269,7 +269,7 @@ hundefutter=521/6-13`;
     304: 'g_pflaster', 305: ['g_damen', [94, 642, 14, 153], 'l', 9], 306: ['g_rasur', [131, 645, 114, 10], '<', 7], 307: ['g_zahn', [131, 655, 114, 11], '>', 7], 308: ['g_seife', [131, 680, 114, 10], '<', 7], 309: ['g_deo', [131, 690, 114, 11], '>', 7],
     310: ['g_hand', [131, 716, 114, 10], '<', 7], 311: ['g_dusch', [131, 726, 114, 11], '>', 7], 312: 'g_weich2:9 g_klo', 319: 'g_schmink', 314: ['g_gesicht', [131, 764, 97, 11], '>', 7], 316: ['g_haar', [131, 802, 103, 11], '>', 7], 317: ['g_haar', [131, 829, 112, 10], '<', 7],
     320: ['g_taschen', [131, 875, 112, 11], '>', 7], 321: ['g_kuechenr', [131, 901, 112, 10], '<', 7], 322: ['g_wasch', [131, 911, 112, 11], '>', 7], 323: ['g_wasch', [131, 936, 97, 10], '<', 7], 325: ['g_spuel', [131, 974, 97, 10], '<', 7], 326: ['g_putz', [131, 984, 97, 11], '>', 7], 327: 'g_wc',
-    404: 'g_deko', 405: 'g_kueche', 406: 'g_deko', 412: 'g_kueche', 413: 'g_kueche', 500: ['g_baby:9 g_kueche:12 g_tier', [325, 843, 205, 9], '>', 13], 502: 'g_baby', 510: 'g_tier', 512: 'g_tier', 513: ['g_streu', [439, 873, 8, 103], 'r', 6], 514: ['g_nager', [447, 873, 8, 103], 'l', 6], 515: ['g_nager', [476, 873, 8, 74], 'r', 5], 516: ['g_tier', [484, 873, 8, 74], 'l', 5], 517: ['g_hsnack', [513, 873, 8, 74], 'r', 5], 519: ['g_tier', [554, 873, 8, 78], 'r', 5], 521: 'g_tier', 522: 'g_licht',
+    404: 'g_deko', 405: 'g_kueche', 406: 'g_deko', 412: 'g_kueche', 413: 'g_kueche', 500: ['g_baby:10 g_kueche:11 g_katze', [325, 843, 205, 9], '>', 13], 502: 'g_baby', 510: ['g_katze', [447, 873, 8, 103], 'l', 5], 512: ['g_katze', [484, 873, 8, 74], 'l', 6], 513: ['g_streu', [512, 873, 8, 78], 'r', 5], 514: ['g_nager', [520, 873, 9, 78], 'l', 5], 515: ['g_nager', [554, 873, 8, 78], 'r', 5], 516: ['g_tier', [562, 873, 8, 78], 'l', 5], 517: ['g_hsnack', [586, 873, 10, 103], 'r', 5], 518: ['g_hsnack', [596, 873, 11, 103], 'l', 5], 519: ['g_hund', [623, 873, 8, 103], 'r', 6], 521: ['g_hund', [550, 845, 191, 9], '>', 13], 522: 'g_licht',
     608: 'g_energy', 609: 'g_cola', 610: 'g_wasser', 611: 'g_sirup', 612: 'g_saft'
   };
   const FOLD = s => s.toLowerCase().replace(/[-–/]/g, ' ').replace(/è|é|ê/g, 'e').replace(/î/g, 'i').replace(/ß/g, 'ss').replace(/sauce/g, 'sosse').replace(/\s+/g, ' ').trim();
