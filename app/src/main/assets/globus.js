@@ -75,7 +75,7 @@
     ['b_frisch', 'kuehl', 68, 540, 20, 66, 'Frischkäse', { side: 'rechts', size: 11 }],
     ['b_damen', 'drog', 68, 690, 18, 130, 'Damenhygiene', { side: 'rechts', size: 13 }],
     ['b_klo', 'drog', 68, 822, 18, 130, 'Toilettenpapier', { side: 'rechts', size: 13 }],
-    ['b_aktion', 'kuehl', 122, 446, 160, 150, 'Käse, Aktionskörbe', { size: 15, sub: 'genauer Aufbau offen' }],
+    ['b_aktion', 'kuehl', 122, 446, 160, 150, 'Käsetheke', { size: 15, sub: 'mit Aktionskörben' }],
     ['b_weich', 'kuehl', 128, 640, 156, 18, 'Weichkäse · Stück · Aufschnitt', { side: 'oben', size: 10 }],
     ['b_drog', 'drog', 128, 664, 156, 330, 'Körperpflege, Drogerie', { size: 17, n: -11 }],
     ['b_baby', 'drog', 176, 944, 108, 50, 'Baby', { size: 15 }],
@@ -130,6 +130,6 @@
   const boxes = B.map(([id, kind, x, y, w, h, name = '', o = {}]) => ({ id, kind, x, y, w, h, name, sub: '', side: 'innen', size: 18, n: 0, ...o }));
   // Abteilungen, deren Lage sich nach Möbeln richtet statt nach Regalfeldern
   const at = { obst: ['b_obst1', 'b_obst2'], backen: ['b_vorrat'], drogerie: ['b_drog', 'b_klo'], tier: ['b_tier'] };
-  root.Globus = { version: 5, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
+  root.Globus = { version: 6, depts, fields, pos, boxes, at, box: [56, 362, 1722, 870] };
   if (typeof module !== 'undefined') module.exports = root.Globus;
 })(typeof window !== 'undefined' ? window : globalThis);

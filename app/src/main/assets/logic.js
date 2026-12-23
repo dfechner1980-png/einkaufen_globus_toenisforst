@@ -298,6 +298,7 @@
         f.content[k] = own.join(', ').slice(0, 500);
       }
     }
+    if (cfg.template < 6) for (const b of cfg.boxes || []) if (b.id === 'b_aktion' && b.sub === 'genauer Aufbau offen') { b.name = 'Käsetheke'; b.sub = 'mit Aktionskörben'; }
     cfg.template = tpl.version;
     return true;
   }
