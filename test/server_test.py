@@ -41,7 +41,7 @@ class Markt(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["query"][0]; kat.append(q)
         box = lambda m, t, r, g: f'<div class="card product-box box-standard" data-x="{{}}"><div class="text-truncate product-manufacturer" title="{m}">{m}</div><a href="#" title="x" class="product-image-link product-name">\n {t} </a><p class="delivery-information shelf-information"><span class="icon"><svg></svg></span><span>\n{r}\n</span></p><div class="price-unit-content" style="x"> {g} (1 &euro; / 1 kg) </div></div>'
-        b = (box("Nudelino", "Spaghettoni, Pasta", "Regal: 240 Meter: 5 Boden: 6", "0,5 kg") + box("Nudelino", "So&szlig;e &amp; Kr&auml;uter", "Regal: 999 Meter: 1 Boden: 1", "0,4 kg") + box("", "Nudelino Mix <b>neu</b>", "", "1 kg") if q.startswith("nudelino") else "").encode()
+        b = (box("Nudelino", "Spaghettoni, Pasta", "Regal: 240 Meter: 5 Boden: 6", "0,5 kg") + box("Nudelino", "So&szlig;e &amp; Kr&auml;uter", "Regal: 999 Meter: 1 Boden: 1", "0,4 kg") + box("", "Nudelino Mix <b>neu</b>", "", "1 kg") if q.startswith("nudelino") else "".join(box("Marke", f"Sorte {x}", "Regal: 240 Meter: 5 Boden: 6", "1 kg") for x in "abcdefghijklmnopqrstuvwxyz") if q == "marke" else "").encode()
         self.send_response(429 if q == "gesperrt" else 200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 markt = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Markt); threading.Thread(target=markt.serve_forever, daemon=True).start()
 srv = boot()
@@ -93,6 +93,8 @@ try:
         shot(w, "17_katalog"); w.locator("#tips li", has_text="Spaghettoni").click(); w.locator("#list .name", has_text="Regal 240, Meter 5, 6. Boden").wait_for(); assert items[-1]["summary"] == "Nudelino Spaghettoni Pasta"
         until(w, "doc['item:nudelino spaghettoni pasta'] && cfg.items['nudelino spaghettoni pasta'].field==='g_vorrat'"); c = len(kat); assert json.loads(req("/api/katalog?q=Nudelino")[1])["items"][0]["regal"] == 240 and len(kat) == c
         assert json.loads(req("/api/katalog?q=nu")[1]) == {"items": []} and len(kat) == c
+        w.keyboard.type("marke"); w.locator("#tips li", has_text="Marke Sorte a").wait_for(); assert w.locator("#tips li[role=option]").count() == 24, w.locator("#tips li[role=option]").count()
+        shot(w, "16_viele"); w.keyboard.press("ArrowUp"); assert w.evaluate("(()=>{const a=document.querySelector('#tips li[aria-selected=true]').getBoundingClientRect(),b=document.querySelector('#tips').getBoundingClientRect();return a.bottom<=b.bottom+1&&a.top>=b.top-1})()"); w.fill("#names", "")
         w.keyboard.type("qqqq"); w.locator("#tips li", has_text="Nichts gefunden").wait_for(); w.fill("#names", ""); w.keyboard.type("gesperrt"); w.locator("#tips li", has_text="nicht erreichbar").wait_for(); c = len(kat)
         assert json.loads(req("/api/katalog?q=anderes")[1]) == {"items": [], "fehler": True} and len(kat) == c; w.fill("#names", ""); w.click("h1")
         for i in items[k:]: w.get_by_label(i["summary"] + " löschen", exact=True).click(); w.get_by_label(i["summary"] + " löschen", exact=True).wait_for(state="detached")

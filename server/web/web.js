@@ -134,7 +134,7 @@ $('setup').onclick = setup;
 $('refresh').onclick = async e => { e.target.disabled = true; try { setList((await call('/api/refresh', {})).items); listError = ''; toast('Aktualisiert.'); } catch (x) { toast(x.message); } e.target.disabled = false; render(); };
 /* Hinzufügen mit Vorschlägen. Antippen oder Pfeil + Enter setzt den Artikel gleich auf die Liste, Tab übernimmt nur den Namen.
    Oben steht, was wir kennen, darunter Produkte aus der Suche des Marktes, sobald sie da sind. */
-const V = window.Vorschlag, SORT = window.Sortiment.TERMS.map(t => V.schoen(t.n)), MAXTIPS = 8;
+const V = window.Vorschlag, SORT = window.Sortiment.TERMS.map(t => V.schoen(t.n)), EIGENE = 8, MAXTIPS = 24;
 let tips = [], tip = -1, tipInfo = '', katT = 0, katNr = 0;
 function addNames() {
   const text = $('names').value, names = text.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); hideTips(); if (!names.length) return;
@@ -166,15 +166,15 @@ function take1(i, onlyName) {
 function findTips() {
   if (!cfg) return;
   clearTimeout(katT); const nr = ++katNr, wort = V.teile($('names').value).wort;
-  const own = V.finde(wort, [cfg.favs, list.map(i => i.name), Object.keys(cfg.items).map(V.schoen), SORT], MAXTIPS).map(name => ({ name }));
+  const own = V.finde(wort, [cfg.favs, list.map(i => i.name), Object.keys(cfg.items).map(V.schoen), SORT], EIGENE).map(name => ({ name }));
   tips = own; tip = -1; tipInfo = ''; drawTips();
   if (wort.length < 3) return;
   katT = setTimeout(async () => {
     if (!own.length) { tipInfo = 'Suche im Globus …'; drawTips(); }
     let r; try { r = await call('/api/katalog?q=' + encodeURIComponent(wort)); } catch { r = { items: [], fehler: true }; }
     if (nr !== katNr) return;
-    const kat = V.katalog(wort, r.items, own.map(t => t.name)), chosen = tip >= 0 ? tips[tip].name : null;
-    tips = [...own.slice(0, Math.max(MAXTIPS / 2, MAXTIPS - kat.length)), ...kat.map(p => ({ name: p.name, kat: p }))].slice(0, MAXTIPS);
+    const kat = V.katalog(wort, r.items, own.map(t => t.name), MAXTIPS - own.length), chosen = tip >= 0 ? tips[tip].name : null;
+    tips = [...own, ...kat.map(p => ({ name: p.name, kat: p }))];
     tip = chosen ? tips.findIndex(t => t.name === chosen) : -1;
     tipInfo = r.fehler ? 'Die Globus-Suche ist gerade nicht erreichbar.' : tips.length ? '' : 'Nichts gefunden. Du kannst den Artikel trotzdem eintragen.'; drawTips();
   }, 450);
