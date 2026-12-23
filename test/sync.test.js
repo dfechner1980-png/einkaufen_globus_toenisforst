@@ -56,10 +56,26 @@ test('Korrekturen der Vorlage kommen an, eigene Änderungen bleiben', () => {
 
 test('Nichts ragt aus dem Plan, und die Korrektur kommt auch bei schon gestempelten Möbeln an', () => {
   const [bx, by, bw, bh] = G.box; for (const b of G.boxes) assert.ok(b.x >= bx && b.y >= by && b.x + b.w <= bx + bw && b.y + b.h <= by + bh, b.id);
-  const v7 = { ...G, version: 7, alt: {}, boxes: G.boxes.map(b => G.alt[b.id] ? { ...b, x: G.alt[b.id][0], y: G.alt[b.id][1], w: G.alt[b.id][2], h: G.alt[b.id][3] } : b) };
-  const d = S.seed({}, v7), h = () => S.toCfg(d, G).boxes.find(b => b.id === 'b_elektro'), want = G.boxes.find(b => b.id === 'b_elektro');
-  d['box:b_elektro'].t = 5e12; S.seed(d, G); assert.equal(h().h, want.h); const t = d['box:b_elektro'].t; S.seed(d, G); assert.equal(d['box:b_elektro'].t, t);
-  d['box:b_elektro'] = { v: { ...h(), x: 700 }, t: 6e12 }; S.seed(d, G); assert.equal(h().x, 700);
+  const alt = id => ({ ...G.boxes.find(b => b.id === id), x: G.alt[id][0], y: G.alt[id][1], w: G.alt[id][2], h: G.alt[id][3], side: 'oben' });
+  const v7 = { ...G, version: 7, alt: {}, weg: [], boxes: [...G.boxes.map(b => G.alt[b.id] ? alt(b.id) : b), { ...G.boxes[0], id: 'b_vorrat' }] };
+  const d = S.seed({}, v7), h = () => S.toCfg(d, G).boxes.find(b => b.id === 'b_putz');
+  d['box:b_putz'].t = 5e12; S.seed(d, G); assert.equal(h().side, 'unten'); const t = d['box:b_putz'].t; S.seed(d, G); assert.equal(d['box:b_putz'].t, t);
+  assert.ok(d['box:b_vorrat'].del);
+  d['box:b_putz'] = { v: { ...h(), x: 700 }, t: 6e12 }; S.seed(d, G); assert.equal(h().x, 700);
   // Ein Vorlagen-Update am Handy zählt nicht als eigene Änderung
-  const p = S.seed({}, v7), c = S.toCfg(p, v7); c.template = 7; L.upgradeTemplate(c, G); S.stamp(p, c, 1e12, G); assert.equal(p['box:b_elektro'].t, 8);
+  const p = S.seed({}, v7), c = S.toCfg(p, v7); c.template = 7; L.upgradeTemplate(c, G); S.stamp(p, c, 1e12, G); assert.equal(p['box:b_putz'].t, G.version);
+});
+test('Aus Sammelfeldern werden einzelne Regale: Eigenes bleibt, Handy und Server landen beim selben Stand', () => {
+  const alt = { ...G, version: 8, weg: [], alt: {}, depts: G.depts.filter(d => d.id !== 'gewuerz'), fields: G.fields.filter(f => G.alteFelder.split(' ').includes(f.id)).map(f => f.id === 'g_vorrat' ? { ...f, name: 'Vorratsschrank', content: { ...f.content, alle: 'Nudeln, Senf' } } : f), boxes: [{ ...G.boxes[0], id: 'b_vorrat' }] };
+  const srv = S.seed({}, alt);
+  srv['field:g_gluten'] = { v: { ...srv['field:g_gluten'].v, content: { alle: 'Dinos, Eigenes', oben: '', mitte: '', unten: '' } }, t: 1e12 };
+  srv['item:spagetti nudeln'] = { v: { dept: 'vorrat', field: 'g_vorrat', height: '', note: '' }, t: 1e12 };
+  const h = copy(srv), handy = S.toCfg(srv, alt); handy.template = 8; S.seed(srv, G); L.upgradeTemplate(handy, G); S.stamp(h, handy, 2e12, G);
+  const c = S.toCfg(S.merge(h, srv), G), f = id => c.fields.find(x => x.id === id);
+  assert.match(f('g_gluten').content.alle, /Eigenes/); assert.equal(f('g_vorrat').name, 'Nudelregal'); assert.ok(f('g_senf')); assert.ok(!c.boxes.some(b => b.id === 'b_vorrat'));
+  assert.deepEqual(c.depts.map(d => d.id), G.depts.map(d => d.id)); assert.equal(L.placeOf('Spagetti Nudeln', c).field.id, 'g_vorrat'); assert.equal(L.placeOf('Senf', c).field.id, 'g_senf');
+});
+test('Kein Möbel der Vorlage steht zugleich auf der Liste der entfernten', () => {
+  assert.deepEqual(G.boxes.filter(b => G.weg.includes(b.id)).map(b => b.id), []); assert.equal(new Set(G.boxes.map(b => b.id)).size, G.boxes.length);
+  assert.equal(S.toCfg(S.seed(S.seed({}, G), G), G).boxes.length, G.boxes.length);
 });

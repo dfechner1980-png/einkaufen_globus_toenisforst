@@ -34,6 +34,7 @@
   function seed(doc, tpl) {
     const b = base(tpl);
     for (const k in b) if (!doc[k] || (!doc[k].del && doc[k].t < tpl.version && canon(doc[k].v) !== canon(b[k]))) doc[k] = { v: b[k], t: tpl.version };
+    for (const id of tpl.weg || []) { const k = 'box:' + id; if (doc[k] && !doc[k].del) doc[k] = { del: true, t: Math.max(tpl.version, doc[k].t + 1) }; }
     for (const [id, o] of Object.entries(tpl.alt || {})) {
       const e = doc['box:' + id], n = b['box:' + id];
       if (e && !e.del && [e.v.x, e.v.y, e.v.w, e.v.h].join() === o.join() && (e.v.side !== n.side || e.v.h !== n.h))

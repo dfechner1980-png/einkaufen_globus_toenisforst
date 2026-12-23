@@ -337,8 +337,8 @@ function renderPlan() {
   const groups = L.route(L.overlay(st.items, st.queue).filter(i => !i.done), cfg).filter(g => g.dept);
   head('Marktplan', '', false, h('button', { className: 'btn sec', onclick: () => { planBig = !planBig; render(); } }, planBig ? 'Ganz zeigen' : 'Vergrößern'));
   const shown = groups.filter(g => posOf(null, g.dept.id)), old = document.querySelector('.plan'), left = old ? old.scrollLeft : null;
-  const box = h('div', { className: 'plan' + (planBig ? ' big' : ''), tabIndex: 0 }, planSvg(shown.map((g, i) => ({ pos: posOf(null, g.dept.id), nr: i + 1 })), G.box));
-  $('main').replaceChildren(box, h('p', { className: 'hint' }, 'Aus Videos abgeleitet, nicht maßstäblich. Die Nummern sind deine Stationen für die offenen Artikel.'),
+  const box = h('div', { className: 'plan' + (planBig ? ' big' : ''), tabIndex: 0 }, planSvg(shown.map((g, i) => ({ pos: P.groupPos(g, cfg, G), nr: i + 1 })), G.box));
+  $('main').replaceChildren(box, h('p', { className: 'hint' }, 'Nach dem Flucht- und Rettungsplan, Inhalte aus Fotos und Videos. Die Nummern sind deine Stationen für die offenen Artikel.'),
     h('ol', {}, shown.map(g => h('li', {}, h('b', {}, g.dept.name + ': '), g.items.map(i => i.name).join(', ')))));
   if (planBig) box.scrollLeft = left ?? box.scrollWidth;
 }

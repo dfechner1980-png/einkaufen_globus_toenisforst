@@ -69,7 +69,7 @@ function renderList(open, done) {
   $('list').replaceChildren(...out);
 }
 function renderPlan(open) {
-  const marks = L.route(open, cfg).filter(g => g.dept).map(g => P.deptPos(g.dept.id, cfg, G)).filter(Boolean).map((pos, n) => ({ pos, nr: n + 1, bare: true }));
+  const marks = L.route(open, cfg).filter(g => g.dept).map(g => P.groupPos(g, cfg, G)).filter(Boolean).map((pos, n) => ({ pos, nr: n + 1, bare: true }));
   const i = list.find(x => x.uid === sel), p = i && L.placeOf(i.name, cfg), at = i && (P.fieldPos(p && p.field, G) || P.deptPos(L.deptOf(i.name, cfg), cfg, G));
   if (at) marks.push({ pos: at });
   $('plan').replaceChildren(P.draw(cfg, G, marks));

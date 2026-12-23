@@ -15,6 +15,11 @@
     if (tpl.at[id]) { const b = boxes(cfg, tpl).filter(x => tpl.at[id].includes(x.id)).map(x => [x.x, x.y, x.w, x.h]); if (b.length) return around(b); }
     return (own.some(f => f.pos) || !tpl.pos[id] ? around(list) : null) || tpl.pos[id] || null;
   }
+  /** Station im Laufweg: die Regale, an denen die Artikel dieser Gruppe liegen, sonst die ganze Abteilung. */
+  function groupPos(g, cfg, tpl) {
+    const list = [...new Set(g.items.map(i => i.place && i.place.field).filter(Boolean))].map(f => fieldPos(f, tpl)).filter(Boolean);
+    return around(list) || deptPos(g.dept.id, cfg, tpl);
+  }
   /** Bricht Text so um, dass er in len × cross passt. Liefert {size, lines, subs}. */
   function fit(name, sub, len, cross, max) {
     const wrap = (t, n) => {
@@ -80,6 +85,6 @@
     }
     return s;
   }
-  root.Plan = { boxes, fieldPos, deptPos, moveBox, fit, draw, el };
+  root.Plan = { boxes, fieldPos, deptPos, groupPos, moveBox, fit, draw, el };
   if (typeof module !== 'undefined') module.exports = root.Plan;
 })(typeof window !== 'undefined' ? window : globalThis);

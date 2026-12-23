@@ -7,9 +7,9 @@ const erwartet = {
   Tomatensaft: 'getraenke', Tomaten: 'obst', Tomatenmark: 'vorrat', Kartoffelchips: 'suess', Kartoffeln: 'obst', Reis: 'vorrat', Eis: 'tk',
   Eier: 'eier', Erdnussbutter: 'fruehstueck', Butter: 'milch', Buttermilch: 'milch', Kokosmilch: 'vorrat', Hafermilch: 'getraenke',
   '2 x Milch': 'milch', '500 g Hackfleisch': 'fleisch', '1 Kiste Wasser': 'getraenke', 'TK Spinat': 'tk', 'Tiefkühlpizza': 'tk',
-  Hundefutter: 'tier', 'Paprikapulver': 'backen', Paprika: 'obst', Toastbrot: 'brot', Leberwurst: 'wurst', Apfelmus: 'vorrat',
+  Hundefutter: 'tier', 'Paprikapulver': 'gewuerz', Paprika: 'obst', Toastbrot: 'brot', Leberwurst: 'wurst', Apfelmus: 'vorrat',
   'Küchenrolle': 'haushalt', Toilettenpapier: 'drogerie', 'Käse': 'kaese', 'Frischkäse': 'kaese', 'Streukäse': 'kaese', Leberkäse: 'wurst', Weingummi: 'suess', Kellogs: 'fruehstueck', Rindergehacktes: 'fleisch', 'H-Milch': 'eier', Hähnchenbrustfilet: 'gefluegel', Kartoffelsalat: 'feinkost', Käsekuchen: 'brot', Mais: 'obst', Bier: 'getraenke',
-  'Pils': 'getraenke', 'Pilze': 'obst', 'Sonnencreme': 'drogerie', 'Olivenöl': 'vorrat', 'Vanilleeis': 'tk', 'Kaffee': 'fruehstueck',
+  'Pils': 'getraenke', 'Pilze': 'obst', 'Sonnencreme': 'drogerie', 'Olivenöl': 'gewuerz', 'Vanilleeis': 'tk', 'Kaffee': 'fruehstueck',
   'Kaffeefilter': 'haushalt', 'Blumenkohl': 'obst', 'Fischstäbchen': 'tk', 'Crème fraîche': 'milch', 'Schokolade': 'suess', 'Weißwein': 'getraenke',
   'Schweinefleisch': 'fleisch', 'Bratwurst': 'fleisch', 'Salami Pizza': 'tk', 'Vollmilch': 'milch', 'Nudeln': 'vorrat', 'Feuchttücher': 'drogerie'
 };
@@ -89,7 +89,7 @@ test('Messwerte aus Dateien werden geprüft', () => {
 });
 test('Rundgang bestimmt die Reihenfolge, Unbesuchtes bleibt dahinter', () => {
   const c = L.newConfig(), n = c.depts.length; L.applyWalk(c, ['getraenke', 'milch', 'obst']);
-  assert.deepEqual(c.depts.slice(0, 4).map(d => d.id), ['getraenke', 'milch', 'obst', 'brot']); assert.equal(c.depts.length, n);
+  assert.deepEqual(c.depts.slice(0, 4).map(d => d.id), ['getraenke', 'milch', 'obst', 'gewuerz']); assert.equal(c.depts.length, n);
 });
 
 const G = require('../app/src/main/assets/globus.js');
@@ -115,7 +115,7 @@ test('Glutenfrei: Zuordnung und Ergänzung einer älteren Vorlage ohne Verlust',
   const c = L.applyTemplate(L.newConfig(), G); c.template = 1; c.depts = c.depts.filter(d => d.id !== 'glutenfrei'); c.fields = c.fields.filter(f => f.id !== 'g_gluten');
   c.depts.push(c.depts.shift()); c.fields.find(f => f.id === 'g_milch').content.alle = 'Eigenes'; const order = c.depts.map(d => d.id);
   assert.ok(L.upgradeTemplate(c, G)); assert.ok(!L.upgradeTemplate(c, G)); assert.ok(!L.upgradeTemplate(L.newConfig(), G));
-  assert.deepEqual(c.depts.map(d => d.id).filter(x => x !== 'glutenfrei'), order); assert.equal(c.depts[c.depts.findIndex(d => d.id === 'glutenfrei') - 1].id, 'backen');
+  assert.deepEqual(c.depts.map(d => d.id).filter(x => x !== 'glutenfrei'), order); assert.equal(c.depts[c.depts.findIndex(d => d.id === 'glutenfrei') - 1].id, 'vorrat');
   assert.equal(c.fields.find(f => f.id === 'g_milch').content.alle, 'Eigenes');
   const p = L.placeOf('Dinos Mia', c); assert.equal(p.field.id, 'g_gluten'); assert.ok(!p.guess);
 });
@@ -139,9 +139,9 @@ test('Favoriten: nichts doppelt, Abgehaktes wird wieder geöffnet', () => {
 test('Uhr: Artikel am selben Regal stehen zusammen und in Laufrichtung', () => {
   const G = require('../app/src/main/assets/globus.js'), c = L.applyTemplate(L.newConfig(), G);
   const r = L.watchList(['Butter', 'Actimel', 'Müllermilch', 'Frischmilch', 'Naturjoghurt', 'Nudeln', 'Gouda', 'Weichkäse', 'Xylofon'].map((name, i) => ({ uid: 'u' + i, name, done: name === 'Butter' })), c);
-  assert.deepEqual(r.map(x => [x.name, x.artikel.map(a => a.name), x.kalt]), [['Ohne Abteilung', ['Xylofon'], false], ['Vorratsschrank', ['Nudeln'], false], ['Käsereihe', ['Weichkäse', 'Gouda'], true],
+  assert.deepEqual(r.map(x => [x.name, x.artikel.map(a => a.name), x.kalt]), [['Ohne Abteilung', ['Xylofon'], false], ['Nudelregal', ['Nudeln'], false], ['Käsereihe', ['Weichkäse', 'Gouda'], true],
     ['Milchwand', ['Frischmilch', 'Actimel', 'Müllermilch', 'Butter'], true], ['Rückseite der Milchwand', ['Naturjoghurt'], true]]);
-  assert.equal(r[3].artikel[2].ort, 'Mitte, mittlere Höhe'); assert.equal(r[3].artikel[3].fertig, true); assert.equal(r[2].artikel[1].ort, 'vermutlich: rechts'); assert.equal(r[1].info, 'gegenüber der Bäckerei');
+  assert.equal(r[3].artikel[2].ort, 'Mitte, mittlere Höhe'); assert.equal(r[3].artikel[3].fertig, true); assert.equal(r[2].artikel[1].ort, 'vermutlich: rechts'); assert.match(r[1].info, /Nr. 240/);
 });
 test('Uhr: eigene Felder einer Abteilung bilden ein Regal', () => {
   const c = L.newConfig(), f = (n, t) => ({ id: 'f' + n, dept: 'gefluegel', name: 'Feld ' + n, content: { oben: t, mitte: '', unten: '' } });

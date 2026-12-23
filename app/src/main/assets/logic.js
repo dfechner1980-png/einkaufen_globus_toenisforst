@@ -3,8 +3,8 @@
 (function (root) {
   // Vorläufiger Laufweg. cool = kommt erst in der Kühlrunde am Ende dran.
   const DEPTS = [
-    ['obst', 'Obst & Gemüse'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
-    ['vorrat', 'Konserven, Nudeln & Vorrat'], ['backen', 'Backen & Gewürze'], ['suess', 'Süßes & Knabbern'],
+    ['obst', 'Obst & Gemüse'], ['gewuerz', 'Gewürze, Öl & Essig'], ['brot', 'Brot & Backwaren'], ['fruehstueck', 'Frühstück, Kaffee & Tee'],
+    ['vorrat', 'Konserven, Nudeln & Vorrat'], ['backen', 'Backen'], ['suess', 'Süßes & Knabbern'],
     ['drogerie', 'Drogerie'], ['haushalt', 'Haushalt & Putzen'], ['tier', 'Tierbedarf'], ['getraenke', 'Getränke'],
     ['glutenfrei', 'Glutenfrei'], ['eier', 'Eier & H-Milch'], ['sonst', 'Sonstiges'],
     ['fleisch', 'Fleisch & Fisch', 1], ['gefluegel', 'Geflügel', 1], ['wurst', 'Wurst & Aufschnitt', 1], ['kaese', 'Käse', 1], ['feinkost', 'Feinkost & Vegetarisch', 1], ['milch', 'Milchprodukte', 1], ['tk', 'Tiefkühl', 1]
@@ -15,8 +15,9 @@
     obst: 'apfel äpfel banane birne traube orange mandarine clementine zitrone limette kiwi mango ananas melone beere erdbeere himbeere heidelbeere pfirsich nektarine pflaume kirsche avocado tomate gurke paprika salat rucola spinat kartoffel zwiebel knoblauch möhre karotte lauch porree sellerie brokkoli blumenkohl kohl kohlrabi zucchini aubergine pilz champignon radieschen ingwer spargel kürbis petersilie schnittlauch basilikum =obst gemüse suppengrün feldsalat =mais =dill fenchel =rote bete',
     brot: 'brot brötchen toast baguette croissant kuchen brezel bagel wrap tortilla zwieback knäckebrot sandwich =laugenstange',
     fruehstueck: 'müsli cornflakes kellogs kelloggs kellogg haferflocken marmelade konfitüre honig nutella nougatcreme aufstrich erdnussbutter kaffee espresso kaffeepads =tee früchtetee kakao kakaopulver cappuccino',
-    vorrat: 'nudel spaghetti pasta penne =reis milchreis basmatireis couscous linse bohne kichererbse erbsen dose passata tomatenmark ketchup mayo mayonnaise senf essig öl olivenöl soße sauce brühe suppe konserve thunfisch pesto ravioli fertiggericht kartoffelpüree knödel oliven gurkenglas gewürzgurke cornichon sauerkraut apfelmus tomatensoße tomatensauce dosentomaten',
-    backen: 'mehl zucker salz pfeffer gewürz backpulver hefe vanillezucker puderzucker speisestärke paniermehl zimt curry oregano paprikapulver kuvertüre mandeln streusel vanille gelatine backmischung knoblauchpulver',
+    vorrat: 'nudel spaghetti pasta penne =reis milchreis basmatireis couscous linse bohne kichererbse erbsen dose passata tomatenmark ketchup mayo mayonnaise senf soße sauce brühe suppe konserve thunfisch pesto ravioli fertiggericht kartoffelpüree knödel oliven gurkenglas gewürzgurke cornichon sauerkraut apfelmus tomatensoße tomatensauce dosentomaten',
+    gewuerz: 'essig öl olivenöl salz pfeffer gewürz curry oregano paprikapulver knoblauchpulver',
+    backen: 'mehl zucker backpulver hefe vanillezucker puderzucker speisestärke paniermehl zimt kuvertüre mandeln streusel vanille gelatine backmischung',
     suess: 'schokolade keks chips gummibärchen weingummi fruchtgummi bonbon süßigkeit riegel praline kaugummi lakritz popcorn erdnuss erdnüsse nüsse nüssen cracker salzstangen flips plätzchen lebkuchen schokoriegel reiswaffel',
     drogerie: 'zahnpasta zahnbürste zahncreme mundspülung shampoo duschgel seife deo creme rasierer rasierschaum windel feuchttücher tampon binden wattestäbchen toilettenpapier klopapier taschentücher taschentuch pflaster sonnencreme haarspray spülung handcreme slipeinlagen rasierklingen',
     haushalt: 'spülmittel waschmittel weichspüler reiniger putzmittel müllbeutel müllsack küchenrolle küchenpapier alufolie frischhaltefolie backpapier schwamm schwämme spülmaschinentabs spültabs geschirrspültabs entkalker kerze batterie batterien glühbirne gefrierbeutel serviette lappen filtertüten kaffeefilter klarspüler streichhölzer grillkohle',
@@ -87,7 +88,9 @@
     const r = pasta ? ['vorrat', 'g_vorrat'] : c === 'kaese' ? ['feinkost', 'g_veg'] : !c || ['brot', 'fruehstueck', 'vorrat', 'backen', 'glutenfrei'].includes(c) ? ['glutenfrei', 'g_gluten'] : null;
     return r && cfg.depts.some(d => d.id === r[0]) ? { dept: r[0], field: cfg.fields.find(f => f.id === r[1] && f.dept === r[0]) } : null;
   }
-  const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat' };
+  const OLD = { gefluegel: 'fleisch', kaese: 'wurst', feinkost: 'wurst', eier: 'vorrat', glutenfrei: 'vorrat', gewuerz: 'backen' };
+  // Bei haltbaren Waren weiß der Regalinhalt es besser als die Wortliste: Kaffeefilter stehen beim Kaffee, Reiswaffeln beim Knäckebrot.
+  const DRY = ['gewuerz', 'fruehstueck', 'suess', 'backen', 'vorrat', 'drogerie', 'haushalt'];
   /** Abteilung eines Artikels: Gelerntes geht immer vor. */
   function deptOf(name, cfg) {
     const l = cfg.items[norm(name)];
@@ -95,7 +98,7 @@
     if (x) return x.dept;
     let id = (l && l.dept) || classify(name);
     // Unbekannte Wörter: steht der Name wörtlich auf einem Regalfeld, zählt dessen Abteilung.
-    if (!id) { const n = norm(name), f = cfg.fields.find(f => Object.values(f.content || {}).some(t => t.split(/[,;\n]/).some(p => { p = norm(p.replace(/\?\s*$/, '')); return p.length > 2 && (p === n || stem(p) === stem(n)); }))); if (f) return f.dept; }
+    if (!id || (!(l && l.dept) && (id === 'brot' || DRY.includes(id)))) { const n = norm(name), f = cfg.fields.filter(f => !id || DRY.includes(f.dept)).find(f => Object.values(f.content || {}).some(t => t.split(/[,;\n]/).some(p => { p = norm(p.replace(/\?\s*$/, '')); return p.length > 2 && (p === n || stem(p) === stem(n)); }))); if (f) return f.dept; }
     // Ältere Karten kennen die feineren Abteilungen noch nicht.
     return has(id) ? id : has(OLD[id]) ? OLD[id] : null;
   }
@@ -309,6 +312,26 @@
       const o = (tpl.alt || {})[b.id], t = o && [b.x, b.y, b.w, b.h].join() === o.join() && tpl.boxes.find(x => x.id === b.id);
       return t ? { ...b, x: t.x, y: t.y, w: t.w, h: t.h, side: t.side } : b;
     });
+    // Ab Version 9 steht jedes Regal einzeln im Plan. Die großen Sammelfelder werden zu genauen Regalen; eigene Wörter darin bleiben.
+    if (cfg.template < 9) {
+      const ids = new Set(tpl.boxes.map(b => b.id)), weg = new Set(tpl.weg), copy = x => JSON.parse(JSON.stringify(x));
+      cfg.boxes = [...copy(tpl.boxes), ...(cfg.boxes || []).filter(b => !ids.has(b.id) && !weg.has(b.id))];
+      const words = f => Object.values(f.content).join(',').split(',').map(x => norm(x.replace(/\?\s*$/, ''))), known = new Set([...tpl.fields.flatMap(words), ...tpl.alteWorte.split(',').map(norm)]);
+      for (const t of tpl.fields) {
+        const f = cfg.fields.find(x => x.id === t.id);
+        // Was es schon in der alten Vorlage gab und jetzt fehlt, wurde gelöscht.
+        if (!f) { if (!tpl.alteFelder.split(' ').includes(t.id)) cfg.fields.push(copy(t)); continue; }
+        if (tpl.pos[f.id]) delete f.pos;
+        if (!['g_frueh', 'g_suess', 'g_vorrat', 'g_klo', 'g_putz', 'g_tier'].includes(f.id)) continue;
+        const own = (f.content.alle || '').split(',').map(x => x.trim()).filter(x => x && !known.has(norm(x.replace(/\?$/, ''))));
+        Object.assign(f, { dept: t.dept, name: t.name, info: t.info }); f.content.alle = [t.content.alle, ...own].join(', ').slice(0, 500);
+      }
+      const at = new Map(tpl.fields.map((f, i) => [f.id, i])), rank = f => at.has(f.id) ? at.get(f.id) : 1e6;
+      cfg.fields.sort((a, b) => rank(a) - rank(b));
+      for (const d of cfg.depts) if (d.id === 'backen' && d.name === 'Backen & Gewürze') d.name = 'Backen';
+      const i = cfg.depts.findIndex(d => d.id === 'vorrat'), j = cfg.depts.findIndex(d => d.id === 'backen');
+      if (i >= 0 && j === i + 1) cfg.depts.splice(i, 2, cfg.depts[j], cfg.depts[i]);
+    }
     cfg.template = tpl.version;
     return true;
   }

@@ -97,21 +97,21 @@ try:
             raise AssertionError(q)
         def pull(q, dx, dy): x, y = mid(q); w.mouse.move(x, y); w.mouse.down(); w.mouse.move(x + dx / 2, y + dy / 2); w.mouse.move(x + dx, y + dy); w.mouse.up()
         P0 = "(i=>{const b=cfg.boxes.find(b=>b.id===i);return b&&[b.x,b.y,b.w,b.h]})"
-        old = w.evaluate(P0 + "('b_tier')"); pull("[data-box=b_tier]", 30, -12); new = w.evaluate(P0 + "('b_tier')"); assert new[0] > old[0] + 30 and new[1] < old[1] and new[2:] == old[2:], (old, new)
-        assert w.evaluate("Plan.fieldPos(cfg.fields.find(f=>f.id==='g_tier'),Globus)") == new
-        pull("[data-grip='11']", 40, 10); big = w.evaluate(P0 + "('b_tier')"); assert big[:2] == new[:2] and big[2] > new[2] + 30 and big[3] > new[3]
-        w.focus("#canvas"); w.keyboard.press("ArrowRight"); assert w.evaluate(P0 + "('b_tier')")[0] == big[0] + 2
-        w.keyboard.press("Control+z"); w.click("#undo"); w.click("#undo"); assert w.evaluate(P0 + "('b_tier')") == old; assert w.locator("#undo").is_disabled()
-        w.fill("#bName", "Hund und Katze"); pull("[data-box=b_deko]", 0, 0); assert w.evaluate("cfg.boxes.find(b=>b.id==='b_tier').name") == "Hund und Katze" and w.input_value("#bName") == "Deko, Kerzen"
-        w.get_by_role("button", name="Regal löschen").click(); assert not w.evaluate("cfg.boxes.some(b=>b.id==='b_deko')"); w.click("#undo"); assert w.evaluate("cfg.boxes.some(b=>b.id==='b_deko')")
+        old = w.evaluate(P0 + "('b_sushi')"); pull("[data-box=b_sushi]", 30, -12); new = w.evaluate(P0 + "('b_sushi')"); assert new[0] > old[0] + 30 and new[1] < old[1] and new[2:] == old[2:], (old, new)
+        assert w.evaluate("Plan.fieldPos(cfg.fields.find(f=>f.id==='g_sushi'),Globus)") == new
+        pull("[data-grip='11']", 40, 10); big = w.evaluate(P0 + "('b_sushi')"); assert big[:2] == new[:2] and big[2] > new[2] + 30 and big[3] > new[3]
+        w.focus("#canvas"); w.keyboard.press("ArrowRight"); assert w.evaluate(P0 + "('b_sushi')")[0] == big[0] + 2
+        w.keyboard.press("Control+z"); w.click("#undo"); w.click("#undo"); assert w.evaluate(P0 + "('b_sushi')") == old; assert w.locator("#undo").is_disabled()
+        w.fill("#bName", "Hund und Katze"); pull("[data-box=r_deko]", 0, 0); assert w.evaluate("cfg.boxes.find(b=>b.id==='b_sushi').name") == "Hund und Katze" and w.input_value("#bName") == "Deko, Kerzen"
+        w.get_by_role("button", name="Regal löschen").click(); assert not w.evaluate("cfg.boxes.some(b=>b.id==='r_deko')"); w.click("#undo"); assert w.evaluate("cfg.boxes.some(b=>b.id==='r_deko')")
         w.click("#newOne"); w.keyboard.type("Aktionstisch"); w.click("#undo"); assert w.evaluate("cfg.boxes.some(b=>b.name==='Neues Regal')"); w.fill("#bName", "Aktionstisch"); w.focus("#bKind"); w.select_option("#bKind", "obst"); assert w.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch'&&b.kind==='obst')")
-        w.click("#mField"); pull("[data-field=g_salami]", 0, 0); assert w.input_value("#fName") == "Wurstreihe, erste Türen"; w.get_by_role("button", name="Fertig").click(); w.locator("#panel .name", has_text="Tiernahrung").click(); w.fill("#c_unten", "Hundefutter"); w.wait_for_timeout(8500); assert w.input_value("#c_unten") == "Hundefutter"; w.click("#zIn"); assert w.evaluate("cfg.fields.find(f=>f.id==='g_tier').content.unten") == "Hundefutter"
+        w.click("#mField"); pull("[data-field=g_salami]", 0, 0); assert w.input_value("#fName") == "Wurstreihe, erste Türen"; w.get_by_role("button", name="Fertig").click(); w.locator("#panel .name", has_text="zwischen Wurst und Feinkost").click(); w.fill("#c_unten", "Hundefutter"); w.wait_for_timeout(8500); assert w.input_value("#c_unten") == "Hundefutter"; w.click("#zIn"); assert w.evaluate("cfg.fields.find(f=>f.id==='g_sushi').content.unten") == "Hundefutter"
         pic = pathlib.Path(data) / "x.png"; subprocess.check_call(["python3", "-c", f"from PIL import Image;Image.new('RGB',(2400,1200),'#7a9').save('{pic}')"])
         with w.expect_file_chooser() as fc: w.click("#photo")
         fc.value.set_files(str(pic)); w.get_by_text("Foto gespeichert").wait_for(); w.locator(".pic img").wait_for(); until(w, "document.querySelector('.pic img').naturalWidth===1600"); shot(w, "23_feld")
-        stamp = w.evaluate("cfg.fields.find(f=>f.id==='g_tier').stamp"); assert w.evaluate("photos.g_tier") == stamp and stamp > 1e12
-        ph.evaluate("S0.up=[];onAppResume()"); until(ph, "S0.up.length===1"); assert ph.evaluate("S0.up") == [[False, "g_tier", 200]]
-        assert ph.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch')&&cfg.boxes.find(b=>b.id==='b_tier').name==='Hund und Katze'")
+        stamp = w.evaluate("cfg.fields.find(f=>f.id==='g_sushi').stamp"); assert w.evaluate("photos.g_sushi") == stamp and stamp > 1e12
+        ph.evaluate("S0.up=[];onAppResume()"); until(ph, "S0.up.length===1"); assert ph.evaluate("S0.up") == [[False, "g_sushi", 200]]
+        assert ph.evaluate("cfg.boxes.some(b=>b.name==='Aktionstisch')&&cfg.boxes.find(b=>b.id==='b_sushi').name==='Hund und Katze'")
         ph.evaluate("go('plan')"); ph.wait_for_timeout(200); shot(ph, "24_handyplan"); assert "Aktionstisch" in ph.inner_text(".plan"); ph.evaluate("go('list')")
         assert req("/api/sync", b'{"entries":{}}', "POST", **X)[0] == 409  # alte App darf nichts löschen
         w.click("#tabList")
