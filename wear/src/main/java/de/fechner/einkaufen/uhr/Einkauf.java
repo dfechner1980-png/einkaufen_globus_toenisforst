@@ -35,6 +35,8 @@ final class Einkauf {
     final Map<String, Haken> offen = new LinkedHashMap<>();
     final List<String> spaeter = new ArrayList<>();
     final List<String> verlauf = new ArrayList<>();
+    /** Ausverkauft oder nicht gefunden: bleibt auf der Liste, zählt in diesem Einkauf aber als erledigt. uid -> Zeitpunkt. */
+    final Map<String, Long> fehlt = new LinkedHashMap<>();
     long zaehler;
 
     /** bestaetigt: höchste Nummer, die das Handy schon übernommen hat. */
@@ -45,6 +47,22 @@ final class Einkauf {
         for (Regal r : neu) for (Artikel a : r.artikel) da.add(a.uid);
         spaeter.retainAll(da);
         verlauf.retainAll(da);
+        fehlt.keySet().retainAll(da);
+    }
+
+    /** Nach sechs Stunden gilt „fehlt“ nicht mehr, beim nächsten Einkauf ist der Artikel wieder dran. */
+    void vergiss(long jetzt) { fehlt.values().removeIf(t -> t < jetzt - 6 * 3600_000L); }
+
+    void fehlt(Artikel a, boolean ja, long jetzt) {
+        if (ja) { fehlt.put(a.uid, jetzt); spaeter.remove(a.uid); } else fehlt.remove(a.uid);
+    }
+
+    boolean fehlt(Artikel a) { return fehlt.containsKey(a.uid); }
+
+    List<Artikel> fehlende() {
+        List<Artikel> l = new ArrayList<>();
+        for (Regal r : regale) for (Artikel a : r.artikel) if (fehlt(a) && !fertig(a)) l.add(a);
+        return l;
     }
 
     boolean fertig(Artikel a) {
@@ -59,12 +77,12 @@ final class Einkauf {
             for (Regal r : regale) {
                 if (r.kalt != kalt) continue;
                 Regal k = new Regal(r.name, r.info, kalt);
-                for (Artikel a : r.artikel) if (!spaeter.contains(a.uid)) k.artikel.add(a);
+                for (Artikel a : r.artikel) if (!spaeter.contains(a.uid) && !fehlt(a)) k.artikel.add(a);
                 if (!k.artikel.isEmpty()) out.add(k);
             }
             Map<Regal, Regal> hinten = new LinkedHashMap<>();
             for (String uid : spaeter) for (Regal r : regale) if (r.kalt == kalt) for (Artikel a : r.artikel)
-                if (a.uid.equals(uid)) hinten.computeIfAbsent(r, x -> new Regal(x.name, x.info, kalt)).artikel.add(a);
+                if (a.uid.equals(uid) && !fehlt(a)) hinten.computeIfAbsent(r, x -> new Regal(x.name, x.info, kalt)).artikel.add(a);
             out.addAll(hinten.values());
         }
         return out;
@@ -79,7 +97,7 @@ final class Einkauf {
 
     int offeneIn(Regal r) {
         int n = 0;
-        for (Artikel a : r.artikel) if (!fertig(a)) n++;
+        for (Artikel a : r.artikel) if (!fertig(a) && !fehlt(a)) n++;
         return n;
     }
 

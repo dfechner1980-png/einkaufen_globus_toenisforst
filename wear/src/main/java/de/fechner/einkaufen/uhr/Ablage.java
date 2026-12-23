@@ -29,6 +29,9 @@ final class Ablage {
             }
             texte(o.optJSONArray("spaeter"), e.spaeter);
             texte(o.optJSONArray("verlauf"), e.verlauf);
+            JSONObject f = o.optJSONObject("fehlt");
+            if (f != null) for (java.util.Iterator<String> i = f.keys(); i.hasNext(); ) { String k = i.next(); e.fehlt.put(k, f.getLong(k)); }
+            e.vergiss(System.currentTimeMillis());
         } catch (JSONException ignored) { }
         String l = p.getString("liste", "");
         if (!l.isEmpty()) uebernimm(e, l);
@@ -74,7 +77,7 @@ final class Ablage {
     void sichere(Einkauf e) {
         try {
             p.edit().putString("eigenes", new JSONObject().put("zaehler", e.zaehler).put("haken", new JSONArray(haken(e)))
-                    .put("spaeter", new JSONArray(e.spaeter)).put("verlauf", new JSONArray(e.verlauf)).toString()).apply();
+                    .put("spaeter", new JSONArray(e.spaeter)).put("verlauf", new JSONArray(e.verlauf)).put("fehlt", new JSONObject(e.fehlt)).toString()).apply();
         } catch (JSONException ignored) { }
     }
 

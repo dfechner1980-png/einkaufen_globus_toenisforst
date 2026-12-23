@@ -44,5 +44,14 @@ public class EinkaufTest {
         e.neueListe(List.of(r("N", false, "z")), 999);
         gleich(e.offen.isEmpty() && e.verlauf.isEmpty() && e.spaeter.isEmpty(), true); gleich(s(e.nochOffen()), "N:z");
         System.out.println("EinkaufTest: alles in Ordnung");
-    }
+            { // Ausverkauft: zählt als erledigt, bleibt aber offen und ist nach sechs Stunden wieder dran
+            Einkauf f = new Einkauf();
+            Einkauf.Regal r = new Einkauf.Regal("R", "", false), k = new Einkauf.Regal("K", "", true);
+            Einkauf.Artikel ax = new Einkauf.Artikel("a", "A", "", false), by = new Einkauf.Artikel("b", "B", "", false);
+            r.artikel.add(ax); k.artikel.add(by); f.neueListe(new java.util.ArrayList<>(java.util.List.of(r, k)), 0);
+            f.fehlt(ax, true, 1000); gleich(f.nochOffen().size(), 1); gleich(f.nochOffen().get(0).name, "K"); gleich(f.erledigt(), 1); gleich(f.fertig(ax), false); gleich(f.offen.isEmpty(), true);
+            f.setze(by, true, 2000); gleich(f.nochOffen().isEmpty(), true); gleich(f.fehlende().size(), 1);
+            f.vergiss(1000 + 7 * 3600_000L); gleich(f.nochOffen().get(0).name, "R");
+        }
+}
 }

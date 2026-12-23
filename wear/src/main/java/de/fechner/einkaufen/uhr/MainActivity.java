@@ -47,6 +47,8 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
     private LinearLayout inhalt;
     private boolean gesperrt;
     private String gezeigt = "";
+    /** Artikel, bei dem nach langem Drücken die Auswahl „Später / Gibt's nicht“ steht. */
+    private String auswahl;
     // Selbst-Update: Adresse der Web-App kommt mit der Liste vom Handy.
     private final ExecutorService netz = Executors.newSingleThreadExecutor();
     private volatile Aktualisierung.Neu neu;
@@ -192,6 +194,7 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
 
     private void zeichne() {
         if (gesperrt) return;
+        e.vergiss(System.currentTimeMillis());
         List<Einkauf.Regal> l = e.nochOffen();
         String neu = l.isEmpty() ? "" : schluessel(l.get(0));
         boolean wechsel = !neu.equals(gezeigt);
@@ -207,8 +210,13 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         for (Einkauf.Regal x : e.ordnung()) if (schluessel(x).equals(welches)) r = x;
         ring.zeige(gesamt == 0 ? 0 : e.erledigt() / (float) gesamt, r != null && r.kalt ? BLAU : GRUEN);
         if (r == null) {
-            text(!ablage.hatListe() ? "Noch keine Liste" : gesamt == 0 ? "Die Liste ist leer" : "Alles im Wagen", 20, HELL, true, 0);
+            List<Einkauf.Artikel> f = e.fehlende();
+            text(!ablage.hatListe() ? "Noch keine Liste" : gesamt == 0 ? "Die Liste ist leer" : f.isEmpty() ? "Alles im Wagen" : "Einkauf erledigt", 20, HELL, true, 0);
             text(!ablage.hatListe() || gesamt == 0 ? "Öffne „Einkaufen“ auf dem Handy, dann erscheint sie hier." : "Ab zur Kasse", 14, GRAU, false, 4);
+            if (!f.isEmpty()) {
+                text("Nicht bekommen, bleibt auf der Liste", 13, GRAU, true, 12);
+                for (Einkauf.Artikel a : f) zeile(a, false);
+            }
             if (e.kannZurueck()) zurueck();
             // Nur außerhalb des Einkaufs anbieten, die Installation beendet die App.
             if (neu != null) updateKnopf(neu);
@@ -218,7 +226,7 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         schmal(text(r.name, 15, r.kalt ? BLAU : GRUEN, true, 0));
         if (!r.info.isEmpty()) schmal(text(r.info, 13, GRAU, false, 1));
         for (Einkauf.Artikel a : r.artikel) zeile(a, r.artikel.size() == 1);
-        if (!ablage.war("verschoben")) text("Lange drücken: später", 12, GRAU, false, 6);
+        if (!ablage.war("verschoben")) text("Lange drücken: später oder ausverkauft", 12, GRAU, false, 6);
         if (e.kannZurueck()) zurueck();
         List<Einkauf.Regal> l = e.nochOffen();
         boolean kopf = false;
@@ -256,6 +264,17 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
     }
 
     private void zeile(Einkauf.Artikel a, boolean gross) {
+        if (a.uid.equals(auswahl)) { wahl(a); return; }
+        boolean fehlt = e.fehlt(a);
+        if (fehlt) {
+            // Fehlende Artikel: antippen holt sie zurück in den Einkauf.
+            TextView v = text(a.name + "  ↺", 15, GRAU, false, 4);
+            v.setPaintFlags(v.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            v.setPadding(dp(12), dp(10), dp(12), dp(10));
+            v.setContentDescription(a.name + ", nicht bekommen. Antippen holt ihn zurück.");
+            v.setOnClickListener(x -> { e.fehlt(a, false, System.currentTimeMillis()); nachAenderung(false); });
+            return;
+        }
         boolean fertig = e.fertig(a);
         LinearLayout z = new LinearLayout(this);
         z.setGravity(Gravity.CENTER_VERTICAL);
@@ -291,12 +310,51 @@ public class MainActivity extends Activity implements DataClient.OnDataChangedLi
         z.setOnClickListener(v -> tippe(a));
         z.setOnLongClickListener(v -> {
             if (gesperrt || e.fertig(a)) return false;
-            if (!e.verschiebe(a)) { Toast.makeText(this, "Das ist der letzte Artikel", Toast.LENGTH_SHORT).show(); return true; }
-            ablage.einmal("verschoben");
-            Toast.makeText(this, "Kommt später", Toast.LENGTH_SHORT).show();
-            nachAenderung(false);
+            auswahl = a.uid;
+            vibriere(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
+            zeichneRegal(gezeigt);
             return true;
         });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(6);
+        inhalt.addView(z, p);
+    }
+
+    /** Zwei Knöpfe an Stelle der Zeile: später holen oder gibt es heute nicht. */
+    private void wahl(Einkauf.Artikel a) {
+        LinearLayout z = new LinearLayout(this);
+        z.setGravity(Gravity.CENTER);
+        String[][] k = {{"Später", "0"}, {"Gibt's nicht", "1"}, {"✕", "2"}};
+        for (String[] b : k) {
+            TextView v = new TextView(this);
+            v.setText(b[0]);
+            v.setTextSize(14);
+            v.setGravity(Gravity.CENTER);
+            v.setTextColor(b[1].equals("1") ? 0xFF000000 : HELL);
+            v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(b[1].equals("1") ? 0xFFF0997B : KARTE);
+            g.setCornerRadius(dp(22));
+            v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), g, null));
+            v.setMinimumHeight(dp(48));
+            v.setContentDescription(b[1].equals("2") ? "Abbrechen" : a.name + ": " + b[0]);
+            v.setOnClickListener(x -> {
+                auswahl = null;
+                long jetzt = System.currentTimeMillis();
+                if (b[1].equals("0")) {
+                    if (!e.verschiebe(a)) { Toast.makeText(this, "Das ist der letzte Artikel", Toast.LENGTH_SHORT).show(); zeichneRegal(gezeigt); return; }
+                    Toast.makeText(this, "Kommt später", Toast.LENGTH_SHORT).show();
+                } else if (b[1].equals("1")) {
+                    e.fehlt(a, true, jetzt);
+                    Toast.makeText(this, "Bleibt auf der Liste", Toast.LENGTH_SHORT).show();
+                } else { zeichneRegal(gezeigt); return; }
+                ablage.einmal("verschoben");
+                nachAenderung(true);
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(b[1].equals("2") ? dp(48) : 0, -2, b[1].equals("2") ? 0 : 1);
+            p.leftMargin = dp(3); p.rightMargin = dp(3);
+            z.addView(v, p);
+        }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(6);
         inhalt.addView(z, p);
