@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const A = '../app/src/main/assets/', S = require(A + 'sortiment.js'), G = require(A + 'globus.js'), L = require(A + 'logic.js');
 const at = n => { const r = S.suche(L.norm(n)); return r && r.at ? r.at.regal : r && 'frisch'; };
 const FALL = { Honig: 224, 'Spagetti Nudeln': 239, 'streukäse': 302, 'bratensoße dunkel maggi': 241, meerifutter: 514, 'stängchen hunde': 517, 'Protein-Pudding Schoko': 269, Schoko: 207, Tee: 223, Eis: 259, Eier: 301, Reis: 238,
-  'Glutenfreie Nudeln': 240, 'glutenfreies Brot': 263, 'TK Erbsen': 250, Kokosmilch: 249, Milch: 271, 'H-Milch': 300, Hafermilch: 300, 'laktosefreie Milch': 270, 'Thunfisch in Öl': 247, Kräuterbutter: 271, '2 x Butter': 271, 'Tomaten Suppe': 243,
+  'Glutenfreie Nudeln': 240, 'glutenfreies Brot': 263, Dinos: 263, 'Dinos Mia': 263, 'Biosaurus Cheese': 263, 'TK Erbsen': 250, Kokosmilch: 249, Milch: 271, 'H-Milch': 300, Hafermilch: 300, 'laktosefreie Milch': 270, 'Thunfisch in Öl': 247, Kräuterbutter: 271, '2 x Butter': 271, 'Tomaten Suppe': 243,
   Paprika: 'frisch', Rindergehacktes: 'frisch', Tomaten: 'frisch', Frischkäse: 302, 'firschkäse chilli': 302, Garnelen: 255, Brot: 'frisch', Xylofon: null, Triangel: null, 'vegane Salami': null };
 for (const [n, r] of Object.entries(FALL)) test(`Sortiment: ${n} -> ${r}`, () => assert.equal(at(n), r));
 test('Jede Fundstelle hat ein Regalfeld, und ihre Stelle liegt im Plan auf diesem Regal', () => {

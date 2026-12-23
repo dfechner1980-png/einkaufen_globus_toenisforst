@@ -58,6 +58,7 @@ tortellini|frische nudeln|frische pasta|schupfnudeln|spätzle=265/6-9
 glutenfrei maultaschen=265/9/1
 glutenfrei brot|glutenfrei toast|glutenfrei toastbrot|glutenfrei brötchen=263/3-5
 glutenfrei kekse|glutenfrei cracker=263/2
+dinos|dino|biosaurus|glutenfrei dinos|glutenfrei biosaurus=263/3/4
 glutenfrei knäckebrot=263/1/6
 glutenfrei haferflocken=263/3/6
 glutenfrei paniermehl=263/3/5
