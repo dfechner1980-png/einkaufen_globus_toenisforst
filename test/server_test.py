@@ -25,7 +25,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 app = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=ROOT / "app/src/main/assets")); threading.Thread(target=app.serve_forever, daemon=True).start()
 data = tempfile.mkdtemp(); appdir = tempfile.mkdtemp(); PORT = 18098; BASE = f"http://127.0.0.1:{PORT}"
 def boot():
-    p = subprocess.Popen(["node", str(ROOT / "server/server.js")], env={**os.environ, "APP_DIR": appdir, "DATA_DIR": data, "PORT": str(PORT)})
+    p = subprocess.Popen(["node", str(ROOT / "server/server.js")], env={**os.environ, "APP_DIR": appdir, "DATA_DIR": data, "PORT": str(PORT), "KATALOG_URL": f"http://127.0.0.1:{markt.server_port}/s?query=", "KATALOG_PAUSE": "50"})
     for _ in range(50):
         try: urllib.request.urlopen(BASE + "/api/hello"); return p
         except OSError: time.sleep(.1)
@@ -35,6 +35,15 @@ def req(path, body=None, method=None, **hd):
     try:
         with urllib.request.urlopen(r) as x: return x.status, x.read()
     except urllib.error.HTTPError as e: return e.code, e.read()
+kat = []
+class Markt(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)["query"][0]; kat.append(q)
+        box = lambda m, t, r, g: f'<div class="card product-box box-standard" data-x="{{}}"><div class="text-truncate product-manufacturer" title="{m}">{m}</div><a href="#" title="x" class="product-image-link product-name">\n {t} </a><p class="delivery-information shelf-information"><span class="icon"><svg></svg></span><span>\n{r}\n</span></p><div class="price-unit-content" style="x"> {g} (1 &euro; / 1 kg) </div></div>'
+        b = (box("Nudelino", "Spaghettoni, Pasta", "Regal: 240 Meter: 5 Boden: 6", "0,5 kg") + box("Nudelino", "So&szlig;e &amp; Kr&auml;uter", "Regal: 999 Meter: 1 Boden: 1", "0,4 kg") + box("", "Nudelino Mix <b>neu</b>", "", "1 kg") if q.startswith("nudelino") else "").encode()
+        self.send_response(429 if q == "gesperrt" else 200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+markt = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Markt); threading.Thread(target=markt.serve_forever, daemon=True).start()
 srv = boot()
 try:
     X = {"X-Einkauf": "1"}
@@ -78,6 +87,14 @@ try:
         w.keyboard.type("mozz"); w.keyboard.press("ArrowDown"); assert w.locator("#tips li[aria-selected=true]").count() == 1; w.keyboard.press("Enter"); until(w, "document.querySelector('#names').value===''"); assert items[-1]["summary"] == "Mozzarella"
         w.keyboard.type("zahnp"); w.locator("#tips li").first.click(); until(w, "document.querySelector('#names').value===''"); assert items[-1]["summary"].startswith("Zahnp"), items
         w.keyboard.type("xy"); w.click("h1"); assert w.locator("#tips").is_hidden(); w.fill("#names", "")
+        # Produkte aus der Suche des Marktes: Platz wird gemerkt, zweite Suche kommt aus dem Speicher
+        w.click("#names"); w.keyboard.type("nudelino"); w.locator("#tips li", has_text="Aus der Globus-Suche").wait_for(); t = w.locator("#tips").inner_text(); assert kat == ["nudelino"] or kat[-1] == "nudelino", kat
+        assert "Regal 240, Meter 5, 6. Boden von oben" in t and "0,5 kg" in t and "Nudelino Soße & Kräuter" in t and "Regal 999" in t and "ohne Regalangabe" in t, t
+        shot(w, "17_katalog"); w.locator("#tips li", has_text="Spaghettoni").click(); w.locator("#list .name", has_text="Regal 240, Meter 5, 6. Boden").wait_for(); assert items[-1]["summary"] == "Nudelino Spaghettoni Pasta"
+        until(w, "doc['item:nudelino spaghettoni pasta'] && cfg.items['nudelino spaghettoni pasta'].field==='g_vorrat'"); c = len(kat); assert json.loads(req("/api/katalog?q=Nudelino")[1])["items"][0]["regal"] == 240 and len(kat) == c
+        assert json.loads(req("/api/katalog?q=nu")[1]) == {"items": []} and len(kat) == c
+        w.keyboard.type("qqqq"); w.locator("#tips li", has_text="Nichts gefunden").wait_for(); w.fill("#names", ""); w.keyboard.type("gesperrt"); w.locator("#tips li", has_text="nicht erreichbar").wait_for(); c = len(kat)
+        assert json.loads(req("/api/katalog?q=anderes")[1]) == {"items": [], "fehler": True} and len(kat) == c; w.fill("#names", ""); w.click("h1")
         for i in items[k:]: w.get_by_label(i["summary"] + " löschen", exact=True).click(); w.get_by_label(i["summary"] + " löschen", exact=True).wait_for(state="detached")
         assert len(items) == k
         w.get_by_label("Xylofon bearbeiten").click(); w.fill("#dName", "Triangel"); w.select_option("#dDept", "sonst"); w.locator("#detail button", has_text="Speichern").click(); w.locator("#list .name", has_text="Triangel").wait_for()

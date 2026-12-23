@@ -121,12 +121,27 @@
     return has(id) ? id : has(OLD[id]) ? OLD[id] : null;
   }
 
+  /** Ein Hinweis, der mit "Regal 240, Meter 5, 6. Boden von oben" beginnt, ist ein genauer Platz, solange er zum Regalfeld passt. */
+  function platzAus(note, f, cfg) {
+    const m = /^Regal (\d{1,4})(?:, Meter (\d{1,2})(?:–(\d{1,2}))?)?(?:, (\d{1,2})\. Boden von oben)?(?:, (.+))?$/.exec(note || ''), so = SO(); if (!m || !so) return null;
+    const at = { regal: +m[1], von: +m[2] || 0, bis: +(m[3] || m[2]) || 0, boden: +m[4] || 0 }, s = so.stelle(at); if (!s || s.field !== f.id) return null;
+    const own = f.pos && f.pos.join() !== (root.Globus && root.Globus.pos[f.id] || []).join();
+    return { regal: at.regal, meter: at.von, ort: so.text(at), at: own ? null : s.at, note: m[5] || '' };
+  }
+  /** Was sich die App zu einem Produkt aus der Suche des Marktes merkt. null, wenn der Plan das Regal nicht kennt. */
+  function ausKatalog(p, cfg) {
+    const so = SO(), at = { regal: p.regal, von: p.meter, bis: p.meter, boden: p.boden }, s = so && p.regal ? so.stelle(at) : null, f = s && cfg.fields.find(x => x.id === s.field);
+    return f ? { dept: f.dept, field: f.id, height: p.boden ? p.boden < 3 ? 'oben' : p.boden < 5 ? 'mitte' : 'unten' : '', note: so.text(at) } : null;
+  }
+
   /** Fundort: erst selbst gemerkt, dann aus dem Inhalt der Regalfelder. Nie geraten. */
   function placeOf(name, cfg) {
     const n = norm(name), l = cfg.items[n];
     if (l && l.field) {
       const f = cfg.fields.find(x => x.id === l.field);
       const so = f && shelfInfo(name, cfg, f.dept), same = so && so.field === f ? { regal: so.regal, meter: so.meter, ort: so.ort, at: so.at } : {};
+      const ort = f && platzAus(l.note, f, cfg);
+      if (ort) return { field: f, height: l.height || '', source: 'gemerkt', merk: l.note, ...ort };
       if (f) return { field: f, height: l.height || '', note: l.note || '', source: 'gemerkt', ...same };
     }
     const x = l && l.dept ? null : extraOf(name, cfg);
@@ -373,6 +388,6 @@
     return out;
   }
 
-  root.Logic = { anzahl, mitAnzahl, KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, shelfInfo, route, watchList, newConfig, checkConfig, overlay };
+  root.Logic = { ausKatalog, anzahl, mitAnzahl, KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, shelfInfo, route, watchList, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

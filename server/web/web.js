@@ -92,7 +92,7 @@ function renderPlan(open) {
 }
 function renderDetail() {
   const i = list.find(x => x.uid === sel); if (!i) return $('detail').replaceChildren(h('p', { className: 'hint' }, 'Klick einen Artikel an, um Platz und Abteilung zu sehen oder zu ändern.'));
-  const p = L.placeOf(i.name, cfg), s = { dept: L.deptOf(i.name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.note : '', name: i.name };
+  const p = L.placeOf(i.name, cfg), s = { dept: L.deptOf(i.name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.merk || p.note : '', name: i.name };
   const draw = () => {
     const fs = cfg.fields.filter(f => f.dept === s.dept), f = fs.find(x => x.id === s.field), opt = (v, t, on) => h('option', { value: v, selected: on }, t);
     $('detail').replaceChildren(h('div', { className: 'card' }, h('div', { className: 'grid' },
@@ -132,31 +132,57 @@ async function setup() {
 }
 $('setup').onclick = setup;
 $('refresh').onclick = async e => { e.target.disabled = true; try { setList((await call('/api/refresh', {})).items); listError = ''; toast('Aktualisiert.'); } catch (x) { toast(x.message); } e.target.disabled = false; render(); };
-/* Hinzufügen mit Vorschlägen. Antippen oder Pfeil + Enter setzt den Artikel gleich auf die Liste, Tab übernimmt nur den Namen. */
-const V = window.Vorschlag, SORT = window.Sortiment.TERMS.map(t => V.schoen(t.n));
-let tips = [], tip = -1;
+/* Hinzufügen mit Vorschlägen. Antippen oder Pfeil + Enter setzt den Artikel gleich auf die Liste, Tab übernimmt nur den Namen.
+   Oben steht, was wir kennen, darunter Produkte aus der Suche des Marktes, sobald sie da sind. */
+const V = window.Vorschlag, SORT = window.Sortiment.TERMS.map(t => V.schoen(t.n)), MAXTIPS = 8;
+let tips = [], tip = -1, tipInfo = '', katT = 0, katNr = 0;
 function addNames() {
   const text = $('names').value, names = text.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); hideTips(); if (!names.length) return;
   act({ op: 'add', names }, r => { if ($('names').value === text) $('names').value = ''; if (r.there.length) toast(`Steht schon drauf: ${r.there.join(', ')}`); });
 }
-function hideTips() { tips = []; tip = -1; drawTips(); }
+function hideTips() { clearTimeout(katT); katNr++; tips = []; tip = -1; tipInfo = ''; drawTips(); }
+function tipText(t, on) {
+  if (on.has(L.norm(t.name))) return 'steht schon auf der Liste';
+  if (!t.kat) { const p = L.placeOf(t.name, cfg); return p ? place(p) : ''; }
+  const m = L.ausKatalog(t.kat, cfg), f = m && cfg.fields.find(x => x.id === m.field);
+  return [t.kat.menge, f && f.name, m ? m.note : t.kat.regal ? `Regal ${t.kat.regal}` : 'ohne Regalangabe'].filter(Boolean).join(', ');
+}
 function drawTips() {
-  const e = $('names'), on = new Set(list.filter(i => !i.done).map(i => L.norm(i.name)));
-  $('tips').hidden = !tips.length; e.setAttribute('aria-expanded', String(!!tips.length));
+  const e = $('names'), on = new Set(list.filter(i => !i.done).map(i => L.norm(i.name))), kat1 = tips.findIndex(t => t.kat);
+  $('tips').hidden = !tips.length && !tipInfo; e.setAttribute('aria-expanded', String(!!tips.length));
   if (tip < 0) e.removeAttribute('aria-activedescendant'); else e.setAttribute('aria-activedescendant', 'tip' + tip);
-  $('tips').replaceChildren(...tips.map((n, i) => { const p = L.placeOf(n, cfg), t = on.has(L.norm(n)) ? 'steht schon auf der Liste' : p ? place(p) : '';
-    return h('li', { id: 'tip' + i, role: 'option', 'aria-selected': String(i === tip), onmousedown: x => x.preventDefault(), onclick: () => take1(i) }, h('b', {}, (isFav(n) ? '★ ' : '') + n), t && h('small', {}, t)); }));
+  $('tips').replaceChildren(...tips.flatMap((t, i) => { const x = tipText(t, on);
+    return [i === kat1 && h('li', { role: 'presentation', className: 'head' }, 'Aus der Globus-Suche'),
+      h('li', { id: 'tip' + i, role: 'option', 'aria-selected': String(i === tip), onmousedown: m => m.preventDefault(), onclick: () => take1(i) }, h('b', {}, (isFav(t.name) ? '★ ' : '') + t.name), x && h('small', {}, x))].filter(Boolean); }),
+    tipInfo ? h('li', { role: 'presentation', className: 'head' }, tipInfo) : '');
   if (tip >= 0) $('tip' + tip).scrollIntoView({ block: 'nearest' });
 }
-function take1(i, onlyName) { const e = $('names'); e.value = V.setze(e.value, tips[i]); e.focus(); if (onlyName) hideTips(); else addNames(); }
+function take1(i, onlyName) {
+  const e = $('names'), t = tips[i], m = t.kat && L.ausKatalog(t.kat, cfg), k = L.norm(t.name), old = cfg.items[k];
+  // Den Platz merken, damit ihn auch das Handy kennt. Von Hand Eingetragenes bleibt.
+  if (m && (!old || /^Regal \d/.test(old.note)) && Y.canon(old) !== Y.canon(m)) change(c => { c.items[k] = m; });
+  e.value = V.setze(e.value, t.name); e.focus(); if (onlyName) hideTips(); else addNames();
+}
 function findTips() {
   if (!cfg) return;
-  tips = V.finde(V.teile($('names').value).wort, [cfg.favs, list.map(i => i.name), Object.keys(cfg.items).map(V.schoen), SORT]); tip = -1; drawTips();
+  clearTimeout(katT); const nr = ++katNr, wort = V.teile($('names').value).wort;
+  const own = V.finde(wort, [cfg.favs, list.map(i => i.name), Object.keys(cfg.items).map(V.schoen), SORT], MAXTIPS).map(name => ({ name }));
+  tips = own; tip = -1; tipInfo = ''; drawTips();
+  if (wort.length < 3) return;
+  katT = setTimeout(async () => {
+    if (!own.length) { tipInfo = 'Suche im Globus …'; drawTips(); }
+    let r; try { r = await call('/api/katalog?q=' + encodeURIComponent(wort)); } catch { r = { items: [], fehler: true }; }
+    if (nr !== katNr) return;
+    const kat = V.katalog(wort, r.items, own.map(t => t.name)), chosen = tip >= 0 ? tips[tip].name : null;
+    tips = [...own.slice(0, Math.max(MAXTIPS / 2, MAXTIPS - kat.length)), ...kat.map(p => ({ name: p.name, kat: p }))].slice(0, MAXTIPS);
+    tip = chosen ? tips.findIndex(t => t.name === chosen) : -1;
+    tipInfo = r.fehler ? 'Die Globus-Suche ist gerade nicht erreichbar.' : tips.length ? '' : 'Nichts gefunden. Du kannst den Artikel trotzdem eintragen.'; drawTips();
+  }, 450);
 }
 $('names').addEventListener('input', findTips);
 $('names').addEventListener('blur', hideTips);
 $('names').addEventListener('keydown', e => {
-  if (e.isComposing || !tips.length) return;
+  if (e.isComposing) return; if (!tips.length) { if (e.key === 'Escape') hideTips(); return; }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = tips.length + 1; tip = (tip + 1 + (e.key === 'ArrowDown' ? 1 : n - 1)) % n - 1; drawTips(); }
   else if (e.key === 'Enter' && tip >= 0) { e.preventDefault(); take1(tip); }
   else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); take1(Math.max(tip, 0), true); }

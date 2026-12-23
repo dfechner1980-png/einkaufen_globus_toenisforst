@@ -351,7 +351,7 @@ function useTemplate() {
 /* Artikel: Abteilung und Fundort */
 function itemSheet(name) {
   const p = L.placeOf(name, cfg);
-  const s = { dept: L.deptOf(name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.note : '' };
+  const s = { dept: L.deptOf(name, cfg) || '', field: p ? p.field.id : '', height: p ? p.height : '', note: p ? p.merk || p.note : '' };
   const draw = () => {
     const fields = cfg.fields.filter(f => f.dept === s.dept), f = fields.find(x => x.id === s.field);
     const at = p && p.at && f === p.field ? p.at : posOf(f, s.dept), fav = isFav(name);

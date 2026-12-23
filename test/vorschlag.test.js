@@ -24,3 +24,12 @@ test('Anzahl steht vorne im Namen, Gewicht und Marken zählen nicht', () => {
   assert.equal(minus('2 x Milch'), 'Milch'); assert.equal(minus('2 x 500 g Hack'), '500 g Hack'); assert.equal(minus('Milch'), 'Milch'); assert.equal(L.mitAnzahl('Milch', 500), '99 x Milch');
   for (const n of ['Milch', 'Honig', 'Kräuterbutter']) assert.equal(L.norm(plus(n)), L.norm(n));
 });
+test('Gemerkter Platz aus der Suche: genauer Ort, eigener Zusatz bleibt, fremdes Regal zählt nicht', () => {
+  const L = require('../app/src/main/assets/logic.js'), G = require('../app/src/main/assets/globus.js'), c = L.applyTemplate(L.newConfig(), G);
+  const m = L.ausKatalog({ regal: 240, meter: 5, boden: 6 }, c); assert.deepEqual(m, { dept: 'vorrat', field: 'g_vorrat', height: 'unten', note: 'Regal 240, Meter 5, 6. Boden von oben' });
+  c.items['probe'] = m; let p = L.placeOf('Probe', c); assert.equal(p.ort, m.note); assert.equal(p.note, ''); assert.equal(p.merk, m.note); assert.ok(p.at);
+  c.items['probe'] = { ...m, note: m.note + ', blaue Packung' }; assert.equal(L.placeOf('Probe', c).note, 'blaue Packung');
+  c.items['probe'] = { ...m, dept: 'glutenfrei', field: 'g_gluten' }; p = L.placeOf('Probe', c); assert.ok(!p.ort); assert.equal(p.note, m.note);
+  assert.equal(L.ausKatalog({ regal: 999, meter: 1, boden: 1 }, c), null); assert.equal(L.ausKatalog({ regal: 0 }, c), null);
+  assert.match(L.placeOf('Barilla Spaghetti', c).ort, /Regal 240/); assert.match(L.placeOf('Barilla Pesto', c).ort, /Regal 240, Meter 8/); assert.match(L.placeOf('Spaghetti', c).ort, /Regal 239/);
+});

@@ -50,6 +50,8 @@ for (const id in plan.photos) {
   if (!e || e.del || !e.v.photo) { fs.rmSync(path.join(PHOTOS, id + '.jpg'), { force: true }); delete plan.photos[id]; }
 }
 writeJson('planung.json', plan);
+const kat = require('./katalog.js').katalog({ url: process.env.KATALOG_URL || 'https://produkte.globus.de/toenisvorst/search?query=', pause: Number(process.env.KATALOG_PAUSE) || 1000,
+  laden: () => { try { return readJson('katalog.json', {}); } catch { return {}; } }, speichern: v => writeJson('katalog.json', v) });
 const ha = { url: '', token: '', entity: '', ...readJson('zugang.json', {}) };
 
 /* ---------- Home Assistant ---------- */
@@ -107,6 +109,7 @@ async function listOp(b) {
 const api = {
   'GET /api/hello': () => ({ app: 'einkauf', id: plan.id, version: VERSION, proto: S.PROTO, ready: !!(ha.token && ha.entity) }),
   'GET /api/apps': () => apps(),
+  'GET /api/katalog': (b, q) => kat(q.get('q')),
   'GET /api/plan': () => ({ id: plan.id, entries: plan.entries, photos: plan.photos, now: Date.now() }),
   'POST /api/sync': b => {
     // Ältere Fassungen kennen nicht alle Angaben und würden sie löschen.
@@ -182,7 +185,7 @@ const server = http.createServer(async (req, res) => {
     if (h) {
       let b = {};
       if (req.method === 'POST') { try { b = JSON.parse((await body(req, 4e6)).toString('utf8') || '{}'); } catch (e) { throw e instanceof Fail ? e : new Fail(400, 'Die Daten sind ungültig.'); } }
-      return send(200, JSON.stringify(await h(b || {})));
+      return send(200, JSON.stringify(await h(b || {}, u.searchParams)));
     }
     const s = req.method === 'GET' && STATIC[u.pathname];
     if (s) return send(200, fs.readFileSync(path.resolve(__dirname, s[0])), s[1]);

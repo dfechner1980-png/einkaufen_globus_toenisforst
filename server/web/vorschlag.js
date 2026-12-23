@@ -30,6 +30,11 @@
     });
     return out.sort((a, b) => (a.p === 2) - (b.p === 2) || a.rang - b.rang || a.p - b.p || a.n.length - b.n.length || a.n.localeCompare(b.n, 'de')).slice(0, max).map(x => x.name);
   }
-  root.Vorschlag = { teile, setze, finde, schoen };
+  /** Treffer aus der Suche des Marktes: erst die, in denen jedes getippte Wort vorkommt, dann die mit Regalplatz. */
+  function katalog(wort, items, schon, max = MAX) {
+    const w = fold(wort).split(' '), da = new Set(schon.map(x => kern(fold(x)))), wert = p => (w.every(x => fold(p.name).includes(x)) ? 0 : 2) + (p.regal ? 0 : 1);
+    return items.filter(p => !da.has(kern(fold(p.name)))).map((p, i) => [wert(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(x => x[2]);
+  }
+  root.Vorschlag = { teile, setze, finde, schoen, katalog };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Vorschlag;
 })(typeof window !== 'undefined' ? window : globalThis);
