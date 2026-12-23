@@ -63,7 +63,7 @@ try:
         def plan_req(method, path, body): s, o = req(path, body.encode() if method == "POST" else None, method, **X, **{"Content-Type": "application/json"}); return [s, o.decode()]
         def plan_photo(up, f, st): s, o = req(f"/api/photo/{f}" + (f"?stamp={st}" if up else ""), base64.b64decode(jpg) if up else None, "PUT" if up else "GET", **X); return s
         ph.expose_function("pyReq", plan_req); ph.expose_function("pyPhoto", plan_photo)
-        ph.add_init_script("""window.S0={acc:'',up:[]};const st={cfg:null};window.store={};window.Native={load:k=>store[k]||'',save:(k,v)=>(store[k]=v,true),account:()=>'{}',planner:()=>S0.acc,setPlanner:u=>{S0.acc=u;return ''},
+        ph.add_init_script("""window.S0={acc:'',up:[]};const st={cfg:null};window.store={};window.Native={watch:()=>{},watchInbox:()=>'[]',load:k=>store[k]||'',save:(k,v)=>(store[k]=v,true),account:()=>'{}',planner:()=>S0.acc,setPlanner:u=>{S0.acc=u;return ''},
           planRequest:(i,m,p,b)=>{if(S0.off)return setTimeout(()=>onResponse(i,0,''),5);pyReq(m,p,b).then(r=>onResponse(i,r[0],r[1]))},planPhoto:(i,u,f,s)=>pyPhoto(u,f,s).then(r=>{S0.up.push([u,f,r]);onResponse(i,r,'')}),
           scan(){},signalsAllowed:()=>false,savePhoto:()=>true,deletePhoto(){},takePhoto:i=>setTimeout(()=>onPhoto(i,'ok'),5)};""")
         ph.goto(f"http://127.0.0.1:{app.server_port}/index.html")

@@ -33,6 +33,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Haken von der Uhr, siehe UhrDienst. -->
+        <service
+            android:name=".UhrDienst"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:path="/haken" />
+            </intent-filter>
+        </service>
         <provider
             android:name=".Dateien"
             android:authorities="de.fechner.einkaufen.dateien"

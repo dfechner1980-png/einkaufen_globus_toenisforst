@@ -18,27 +18,33 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
+      - name: Logik der Uhr testen
+        run: javac -d "$RUNNER_TEMP/uhr" wear/src/main/java/de/fechner/einkaufen/uhr/Einkauf.java test/EinkaufTest.java && java -cp "$RUNNER_TEMP/uhr" de.fechner.einkaufen.uhr.EinkaufTest
       - name: Signaturschlüssel bereitlegen
         if: env.SCHLUESSEL != ''
         run: |
           echo "$SCHLUESSEL" | base64 -d > "$RUNNER_TEMP/key.jks"
           echo "SIGNING_KEY_FILE=$RUNNER_TEMP/key.jks" >> "$GITHUB_ENV"
       - name: Bauen
-        run: gradle --no-daemon :app:assembleRelease :app:lintVitalRelease
+        run: gradle --no-daemon :app:assembleRelease :app:lintVitalRelease :wear:assembleRelease :wear:lintVitalRelease
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: einkaufen-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            wear/build/outputs/apk/release/*.apk
           if-no-files-found: error
-      - name: APK im Branch „apk“ ablegen (immer nur die neueste)
+      - name: APKs im Branch „apk“ ablegen, von anderen Zweigen in „apk-test“ (immer nur die neuesten)
+        env:
+          ZIEL: ${{ github.ref == 'refs/heads/main' && 'apk' || 'apk-test' }}
         run: |
-          mkdir "$RUNNER_TEMP/out" && cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/out/"
-          cd "$RUNNER_TEMP/out" && git init -q -b apk
+          mkdir "$RUNNER_TEMP/out" && cp app/build/outputs/apk/release/*.apk wear/build/outputs/apk/release/*.apk "$RUNNER_TEMP/out/"
+          cd "$RUNNER_TEMP/out" && git init -q -b "$ZIEL"
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
           git add . && git commit -qm "Build ${{ github.run_number }} aus ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
   web:
     runs-on: ubuntu-latest
     permissions:
@@ -65,9 +71,11 @@ jobs:
           curl -fsS http://127.0.0.1:8098/api/hello | diff eins -
           docker rm -f probe
       - name: Image veröffentlichen
+        if: github.ref == 'refs/heads/main'
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE:latest"
           docker push "$IMAGE:1.6.${{ github.run_number }}"
       - name: Ist das Image ohne Anmeldung ladbar?
+        if: github.ref == 'refs/heads/main'
         run: docker logout ghcr.io && docker manifest inspect "$IMAGE:latest" > /dev/null

@@ -5,6 +5,7 @@ Android-App, die eine Einkaufsliste aus Home Assistant holt und nach dem Laufweg
 - **Liste:** jede `todo`-Liste aus Home Assistant, zum Beispiel aus Google Notizen über „Google Keep Sync“
 - **Favoriten:** Standardartikel merken und vor dem Einkauf mit einem Klick auf die Liste setzen
 - **Offline:** Abhaken und Hinzufügen gehen ohne Empfang und werden später übertragen
+- **Uhr:** eigene App für Wear OS, zeigt ein Regal nach dem anderen zum Abhaken
 - **Regalkarte:** Abteilungen haben Regalfelder mit Inhalt, Höhe und Foto, daraus ergibt sich der Fundort
 - **Rundgang:** führt Schritt für Schritt durch den Markt und legt Laufweg, Regalfelder und Fotos an
 - **Position (Versuch):** schätzt die Abteilung aus WLAN-Signalen und festen Bluetooth-Beacons, nur nach Freigabe und nur bei offener App
@@ -17,16 +18,29 @@ Zugangsdaten, Fotos, Messwerte und die eigene Regalkarte bleiben auf dem Handy u
 
 - `app/src/main/assets/logic.js`: Zuordnung, Sortierung, Fundorte
 - `app/src/main/assets/app.js`: Oberfläche und Abgleich
+- `wear/`: App für die Uhr, `Einkauf.java` enthält die Logik ohne Android
 - `app/src/main/java/`: Android-Hülle, verschlüsselte Ablage des Tokens, Netzzugriff
 
 ## Tests
 
     node --test test/*.test.js
     python3 test/ui_test.py
+    javac -d /tmp/uhr wear/src/main/java/de/fechner/einkaufen/uhr/Einkauf.java test/EinkaufTest.java && java -cp /tmp/uhr de.fechner.einkaufen.uhr.EinkaufTest
 
 ## APK
 
 GitHub baut bei jedem Push auf `main` und legt die neueste APK im Branch `apk` ab. Für eine signierte APK braucht das Repository die Secrets `SIGNING_KEY_B64` und `SIGNING_PASSWORD`. Ohne sie ist die APK unsigniert.
+
+## Uhr
+
+`wear-release.apk` gehört auf die Uhr, `app-release.apk` aufs Handy. Beide brauchen denselben Signaturschlüssel und dieselbe Kennung, sonst verbindet Android sie nicht.
+
+- Das Handy legt die nach Regalen sortierte Liste für die Uhr bereit (`/liste`). Im Markt braucht die Uhr keine Verbindung.
+- Haken gehen nummeriert zurück (`/haken`). Die Uhr behält sie, bis das Handy sie bestätigt.
+- In Home Assistant kommen Haken der Uhr an, sobald die Handy-App läuft, spätestens beim nächsten Öffnen.
+- Bedienung: antippen = im Wagen, lange drücken = später, Krone = blättern.
+
+Installieren über WLAN-Debugging: `adb pair IP:PORT`, `adb connect IP:PORT`, `adb install -r wear-release.apk`.
 
 ## Web-App zum Planen (Docker)
 

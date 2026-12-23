@@ -135,3 +135,17 @@ test('Favoriten: nichts doppelt, Abgehaktes wird wieder geöffnet', () => {
   assert.deepEqual(p.there, ['2 x Milch']); assert.deepEqual(p.reopen.map(i => i.uid), ['b']); assert.deepEqual(p.add, ['Eier']);
   const c = L.newConfig(); c.favs = ['Brot', '']; assert.deepEqual(L.checkConfig(JSON.parse(JSON.stringify(c))).favs, ['Brot']); assert.deepEqual(L.applyTemplate(c, G).favs, ['Brot', '']);
 });
+
+test('Uhr: Artikel am selben Regal stehen zusammen und in Laufrichtung', () => {
+  const G = require('../app/src/main/assets/globus.js'), c = L.applyTemplate(L.newConfig(), G);
+  const r = L.watchList(['Butter', 'Actimel', 'Müllermilch', 'Frischmilch', 'Naturjoghurt', 'Nudeln', 'Gouda', 'Weichkäse', 'Xylofon'].map((name, i) => ({ uid: 'u' + i, name, done: name === 'Butter' })), c);
+  assert.deepEqual(r.map(x => [x.name, x.artikel.map(a => a.name), x.kalt]), [['Ohne Abteilung', ['Xylofon'], false], ['Vorratsschrank', ['Nudeln'], false], ['Käsereihe', ['Weichkäse', 'Gouda'], true],
+    ['Milchwand', ['Frischmilch', 'Actimel', 'Müllermilch', 'Butter'], true], ['Rückseite der Milchwand', ['Naturjoghurt'], true]]);
+  assert.equal(r[3].artikel[2].ort, 'Mitte, mittlere Höhe'); assert.equal(r[3].artikel[3].fertig, true); assert.equal(r[2].artikel[1].ort, 'vermutlich: rechts'); assert.equal(r[1].info, 'gegenüber der Bäckerei');
+});
+test('Uhr: eigene Felder einer Abteilung bilden ein Regal', () => {
+  const c = L.newConfig(), f = (n, t) => ({ id: 'f' + n, dept: 'gefluegel', name: 'Feld ' + n, content: { oben: t, mitte: '', unten: '' } });
+  c.fields.push(f(1, 'Putenbrust'), f(2, 'Hähnchenschenkel'));
+  const r = L.watchList([{ uid: '1', name: 'Hähnchenschenkel' }, { uid: '2', name: 'Putenbrust' }], c);
+  assert.equal(r.length, 1); assert.deepEqual(r[0].artikel.map(a => a.ort), ['Feld 1, oben', 'Feld 2, oben']);
+});

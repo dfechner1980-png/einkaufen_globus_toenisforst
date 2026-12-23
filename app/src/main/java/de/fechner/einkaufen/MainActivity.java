@@ -42,6 +42,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String exportText, photoId;
     Scanner scanner;
+    /** Laufende Oberflaeche, damit Haken der Uhr sofort ankommen. */
+    static volatile MainActivity aktiv;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -89,6 +91,7 @@ public class MainActivity extends Activity {
         });
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        aktiv = this;
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -234,6 +237,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (aktiv == this) aktiv = null;
         scanner.stop();
         bridge.shutdown();
         web.destroy();

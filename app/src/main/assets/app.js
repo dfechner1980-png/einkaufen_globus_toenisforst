@@ -38,9 +38,10 @@ function read(key, def) { try { return JSON.parse(N.load(key)) || def; } catch {
 let cfg = read('cfg', null) || L.newConfig();
 let st = read('state', { entity: '', items: [], queue: [], synced: 0 });
 let sig = read('sig', {}), walk = read('walk', null), prefs = read('prefs', { locate: false });
+let watch = { ack: 0, recent: {}, ...read('uhr', {}) };
 let radio = null, votes = [], here = null;
 let view = 'list', busy = false, again = false, error = '', editDept = null;
-const keep = (k, v) => { if (!N.save(k, JSON.stringify(v))) toast('Speichern hat nicht geklappt.'); };
+const keep = (k, v) => { if (!N.save(k, JSON.stringify(v))) toast('Speichern hat nicht geklappt.'); if (k === 'cfg' || k === 'state') watchSoon(); };
 const saveCfg = () => { keep('cfg', cfg); planTouch(); }, saveState = () => keep('state', st);
 const account = () => { try { return JSON.parse(N.account()); } catch { return {}; } };
 const learn = (name, patch) => { const k = L.norm(name); cfg.items[k] = { ...cfg.items[k], ...patch }; saveCfg(); };
@@ -104,24 +105,51 @@ async function sync(full) {
   busy = false; refresh();
   if (again) { again = false; sync(false); }
 }
-window.onAppResume = () => { listen(); sync(true); planSync(); };
+window.onAppResume = () => { listen(); watchTake(); sync(true); planSync(); };
 setInterval(() => { if (!document.hidden && view === 'list') sync(false); }, 60000);
 
 /* ---------- Aktionen ---------- */
-function toggle(it) {
-  const done = !it.done;
+function setDone(it, done) {
+  if (done) watch.recent[it.uid] = Date.now(); else delete watch.recent[it.uid];
+  keep('uhr', watch);
   if (it.local) st.queue.find(q => q.local === it.uid).done = done;
   else {
     st.queue = st.queue.filter((q, i) => !(q.type === 'status' && q.uid === it.uid && !(busy && i === 0)));
     st.queue.push({ type: 'status', uid: it.uid, done });
     st.items = st.items.map(x => x.uid === it.uid ? { ...x, done } : x);
   }
-  saveState(); render(); sync(false);
+  saveState();
 }
+function toggle(it) { setDone(it, !it.done); render(); sync(false); }
 function addItem(name) {
   name = name.trim(); if (!name) return;
   st.queue.push({ type: 'add', local: 'neu-' + uid(), name }); saveState(); render(); sync(false);
 }
+
+/* ---------- Uhr ----------
+   Die Uhr bekommt die fertige Regalliste und schickt nummerierte Haken zurück. ack = höchste übernommene Nummer. */
+let watchT;
+function watchSoon() { clearTimeout(watchT); watchT = setTimeout(watchPush, 150); }
+/** Offenes und was in den letzten vier Stunden abgehakt wurde, damit der Fortschritt auf der Uhr stimmt. */
+function watchPush() {
+  const since = Date.now() - 4 * 3600e3;
+  for (const id in watch.recent) if (!(watch.recent[id] > since)) delete watch.recent[id];
+  const items = L.overlay(st.items, st.queue).filter(i => !i.done || watch.recent[i.uid]);
+  N.watch(JSON.stringify({ v: 1, bestaetigt: watch.ack, regale: L.watchList(items, cfg) }));
+}
+function watchTake() {
+  let l; try { l = JSON.parse(N.watchInbox()); } catch { return; }
+  l = l.filter(x => x.n > watch.ack).sort((a, b) => a.n - b.n); if (!l.length) return;
+  for (const x of l) {
+    const all = L.overlay(st.items, st.queue);
+    // Ein auf dem Handy neu eingetragener Artikel bekommt später eine andere Kennung, dann zählt der Name.
+    const it = all.find(i => i.uid === x.uid) || all.find(i => i.name === x.name && i.done !== x.fertig);
+    if (it && it.done !== x.fertig) setDone(it, x.fertig);
+    watch.ack = x.n;
+  }
+  keep('uhr', watch); watchSoon(); refresh(); sync(false);
+}
+window.onWatch = watchTake;
 
 /* ---------- Ansichten ---------- */
 const placeText = p => (p.guess ? 'vermutlich: ' : '') + [p.field.name, p.height, p.note].filter(Boolean).join(', ');
@@ -591,4 +619,4 @@ function shareMap() {
 window.onShareFailed = () => toast('Teilen hat nicht geklappt.');
 
 if (L.upgradeTemplate(cfg, G)) keep('cfg', cfg);
-render(); listen(); sync(true); planSync();
+render(); listen(); watchTake(); watchSoon(); sync(true); planSync();

@@ -46,6 +46,12 @@ final class Bridge {
         return data.edit().putString(key, value).commit();
     }
 
+    /** Liste fuer die Uhr bereitlegen, siehe Logic.watchList. */
+    @JavascriptInterface public void watch(String json) { UhrDienst.sende(act, json); }
+
+    /** Haken der Uhr: JSON-Liste aus {n, uid, name, fertig}. */
+    @JavascriptInterface public String watchInbox() { return UhrDienst.haken(act); }
+
     @JavascriptInterface public String account() {
         try {
             return new JSONObject().put("url", secrets.url()).put("ready", secrets.hasToken()).toString();
