@@ -19,11 +19,28 @@ async function change(fn) { cfg = Y.toCfg(doc, G); fn(cfg); Y.stamp(doc, cfg, Da
 async function pull() {
   if (pulling) return; pulling = true;
   try { take(await call('/api/sync', { entries: doc, proto: Y.PROTO })); } catch { /* Anzeige kommt über die Liste */ }
-  try { if (ready) { list = (await call('/api/list')).items; listError = ''; } } catch (e) { listError = e.message; }
+  try { if (ready) { setList((await call('/api/list')).items); listError = ''; } } catch (e) { listError = e.message; }
   pulling = false; render();
 }
-async function act(body, done) { try { const r = await call('/api/list', body); list = r.items; listError = ''; if (done) done(r); } catch (e) { toast(e.message); } render(); }
+async function act(body, done) { try { const r = await call('/api/list', body); setList(r.items); listError = ''; if (done) done(r); } catch (e) { toast(e.message); } render(); }
 
+/* Anzahl: sofort anzeigen, erst nach einer kurzen Pause speichern. Bis dahin gilt die eigene Eingabe vor dem, was vom Server kommt. */
+const pend = new Map();
+function setList(items) { list = items.map(i => pend.has(i.uid) ? { ...i, name: pend.get(i.uid).name } : i); }
+function count(i, d) {
+  const name = L.mitAnzahl(i.name, L.anzahl(i.name).n + d); if (name === i.name) return;
+  clearTimeout((pend.get(i.uid) || {}).timer);
+  const p = { name }; pend.set(i.uid, p); setList(list); render();
+  p.timer = setTimeout(async () => {
+    let r, err; try { r = await call('/api/list', { op: 'rename', uid: i.uid, name }); } catch (e) { err = e; }
+    if (pend.get(i.uid) !== p) return;
+    pend.delete(i.uid); if (err) { toast(err.message); return pull(); }
+    setList(r.items); render();
+  }, 700);
+}
+const amount = i => { const { n, name } = L.anzahl(i.name); return h('span', { className: 'amount', role: 'group', 'aria-label': `Anzahl ${name}` },
+  h('button', { className: 'plain', title: 'Einer weniger', 'aria-label': `${name}: einer weniger`, disabled: n < 2, onclick: () => count(i, -1) }, '−'), h('b', { 'aria-live': 'polite' }, String(n)),
+  h('button', { className: 'plain', title: 'Einer mehr', 'aria-label': `${name}: einer mehr`, disabled: n > 98, onclick: () => count(i, 1) }, '+')); };
 const isFav = n => cfg.favs.some(x => L.norm(x) === L.norm(n));
 const setFav = (n, on) => change(c => { c.favs = c.favs.filter(x => L.norm(x) !== L.norm(n)); if (on) c.favs.push(n); });
 const star = n => { const on = isFav(n); return h('button', { className: 'plain star', title: on ? 'Favorit entfernen' : 'Als Favorit merken', 'aria-label': `${n}: ${on ? 'Favorit entfernen' : 'als Favorit merken'}`, onclick: () => setFav(n, !on) }, on ? '★' : '☆'); };
@@ -39,7 +56,6 @@ function render() {
   const act2 = document.activeElement, key = act2 && act2.getAttribute('aria-label');
   renderFavs(open); renderList(open, done); renderPlan(open); renderDetail();
   if (key && !act2.isConnected) { const n = [...document.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === key); if (n) n.focus(); }
-  $('known').replaceChildren(...[...new Set([...cfg.favs, ...list.map(i => i.name)])].sort((a, b) => a.localeCompare(b, 'de')).map(n => h('option', { value: n })));
 }
 function renderFavs(open) {
   const there = n => open.some(i => L.norm(i.name) === L.norm(n)), chosen = cfg.favs.filter(n => !there(n) && !off.has(L.norm(n)));
@@ -56,8 +72,8 @@ function renderFavs(open) {
 function renderList(open, done) {
   const row = i => h('div', { className: 'row' + (i.done ? ' done' : '') + (sel === i.uid ? ' on' : '') },
     h('input', { type: 'checkbox', checked: i.done, 'aria-label': `${i.name} erledigt`, onchange: e => act({ op: 'status', uid: i.uid, done: e.target.checked }) }),
-    h('button', { className: 'name', 'aria-label': `${i.name} bearbeiten`, onclick: () => { sel = sel === i.uid ? null : i.uid; render(); } }, i.name, !i.done && (i.place ? h('small', {}, place(i.place)) : !L.deptOf(i.name, cfg) && h('small', { className: 'dim' }, 'Anklicken und Abteilung wählen'))),
-    !i.done && star(i.name), h('button', { className: 'plain', 'aria-label': `${i.name} löschen`, title: 'Von der Liste nehmen', onclick: () => act({ op: 'remove', uids: [i.uid] }) }, '✕'));
+    h('button', { className: 'name', 'aria-label': `${i.name} bearbeiten`, onclick: () => { sel = sel === i.uid ? null : i.uid; render(); } }, i.done ? i.name : L.anzahl(i.name).name, !i.done && (i.place ? h('small', {}, place(i.place)) : !L.deptOf(i.name, cfg) && h('small', { className: 'dim' }, 'Anklicken und Abteilung wählen'))),
+    !i.done && amount(i), !i.done && star(i.name), h('button', { className: 'plain', 'aria-label': `${i.name} löschen`, title: 'Von der Liste nehmen', onclick: () => act({ op: 'remove', uids: [i.uid] }) }, '✕'));
   const out = []; let cool = false;
   for (const g of L.route(open, cfg)) {
     if (g.dept && g.dept.cool && !cool) { cool = true; out.push(h('div', { className: 'round' }, 'Kühlrunde: erst ganz zum Schluss')); }
@@ -115,8 +131,38 @@ async function setup() {
     h('div', { className: 'actions' }, h('button', {}, 'Speichern'), h('button', { type: 'button', className: 'sec', onclick: close }, 'Abbrechen'))));
 }
 $('setup').onclick = setup;
-$('refresh').onclick = async e => { e.target.disabled = true; try { list = (await call('/api/refresh', {})).items; listError = ''; toast('Aktualisiert.'); } catch (x) { toast(x.message); } e.target.disabled = false; render(); };
-$('add').onsubmit = e => { e.preventDefault(); const names = $('names').value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); if (!names.length) return; act({ op: 'add', names }, r => { $('names').value = ''; if (r.there.length) toast(`Steht schon drauf: ${r.there.join(', ')}`); }); };
+$('refresh').onclick = async e => { e.target.disabled = true; try { setList((await call('/api/refresh', {})).items); listError = ''; toast('Aktualisiert.'); } catch (x) { toast(x.message); } e.target.disabled = false; render(); };
+/* Hinzufügen mit Vorschlägen. Antippen oder Pfeil + Enter setzt den Artikel gleich auf die Liste, Tab übernimmt nur den Namen. */
+const V = window.Vorschlag, SORT = window.Sortiment.TERMS.map(t => V.schoen(t.n));
+let tips = [], tip = -1;
+function addNames() {
+  const text = $('names').value, names = text.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); hideTips(); if (!names.length) return;
+  act({ op: 'add', names }, r => { if ($('names').value === text) $('names').value = ''; if (r.there.length) toast(`Steht schon drauf: ${r.there.join(', ')}`); });
+}
+function hideTips() { tips = []; tip = -1; drawTips(); }
+function drawTips() {
+  const e = $('names'), on = new Set(list.filter(i => !i.done).map(i => L.norm(i.name)));
+  $('tips').hidden = !tips.length; e.setAttribute('aria-expanded', String(!!tips.length));
+  if (tip < 0) e.removeAttribute('aria-activedescendant'); else e.setAttribute('aria-activedescendant', 'tip' + tip);
+  $('tips').replaceChildren(...tips.map((n, i) => { const p = L.placeOf(n, cfg), t = on.has(L.norm(n)) ? 'steht schon auf der Liste' : p ? place(p) : '';
+    return h('li', { id: 'tip' + i, role: 'option', 'aria-selected': String(i === tip), onmousedown: x => x.preventDefault(), onclick: () => take1(i) }, h('b', {}, (isFav(n) ? '★ ' : '') + n), t && h('small', {}, t)); }));
+  if (tip >= 0) $('tip' + tip).scrollIntoView({ block: 'nearest' });
+}
+function take1(i, onlyName) { const e = $('names'); e.value = V.setze(e.value, tips[i]); e.focus(); if (onlyName) hideTips(); else addNames(); }
+function findTips() {
+  if (!cfg) return;
+  tips = V.finde(V.teile($('names').value).wort, [cfg.favs, list.map(i => i.name), Object.keys(cfg.items).map(V.schoen), SORT]); tip = -1; drawTips();
+}
+$('names').addEventListener('input', findTips);
+$('names').addEventListener('blur', hideTips);
+$('names').addEventListener('keydown', e => {
+  if (e.isComposing || !tips.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = tips.length + 1; tip = (tip + 1 + (e.key === 'ArrowDown' ? 1 : n - 1)) % n - 1; drawTips(); }
+  else if (e.key === 'Enter' && tip >= 0) { e.preventDefault(); take1(tip); }
+  else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); take1(Math.max(tip, 0), true); }
+  else if (e.key === 'Escape') { e.preventDefault(); hideTips(); }
+});
+$('add').onsubmit = e => { e.preventDefault(); addNames(); };
 (async () => {
   try { const x = await call('/api/hello'); ready = x.ready; take(await call('/api/plan')); } catch (e) { $('state').textContent = e.message; return setTimeout(() => location.reload(), 8000); }
   render(); if (!ready) setup(); pull(); setInterval(() => { if (!document.hidden && !$('dlg').open) pull(); }, 8000);

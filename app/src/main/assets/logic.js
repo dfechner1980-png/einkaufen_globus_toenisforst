@@ -51,6 +51,12 @@
     return n || String(s).toLowerCase().trim();
   }
 
+  /* Anzahl steht vorne im Namen, denn Google Notizen kennt kein eigenes Feld dafür: "2 x Milch", "2 Milch", "3 Packungen Tee". Gewicht und Volumen sind keine Anzahl. */
+  const ZAHL = /^\s*([1-9]\d?)(?:\s*[x×]\s+(?=[\p{L}\d])|\s+(?!(?:x|kg|g|mg|ml|cl|dl|l|liter|gramm|kilo|prozent|up|in|er)(?!\p{L}))(?=\p{L}))/iu;
+  const PACK = /^(packung|pck|dose|flasche|kiste|becher|beutel|bund|tüte|glas|gläser|stück|stk|kasten|kästen|netz|rolle)/i;
+  function anzahl(name) { const m = ZAHL.exec(name); return m ? { n: +m[1], name: name.slice(m[0].length).trim() } : { n: 1, name: String(name).trim() }; }
+  function mitAnzahl(name, n) { const a = anzahl(name); n = Math.max(1, Math.min(99, n)); return PACK.test(a.name) ? `${n} ${a.name}` : n === 1 ? a.name : `${n} x ${a.name}`; }
+
   const END = /^(n|en|e|s|er|ern|es)?$/;
   function classify(name) {
     const n = norm(name);
@@ -367,6 +373,6 @@
     return out;
   }
 
-  root.Logic = { KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, shelfInfo, route, watchList, newConfig, checkConfig, overlay };
+  root.Logic = { anzahl, mitAnzahl, KINDS, SIDES, rect, planFavs, upgradeTemplate, applyTemplate, addSample, locate, checkSignals, applyWalk, DEPTS, norm, classify, deptOf, placeOf, shelfInfo, route, watchList, newConfig, checkConfig, overlay };
   if (typeof module !== 'undefined') module.exports = root.Logic;
 })(typeof window !== 'undefined' ? window : globalThis);

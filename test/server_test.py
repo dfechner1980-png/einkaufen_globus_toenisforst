@@ -64,6 +64,22 @@ try:
         w.fill("#names", "Brot Mia, 2 x Milch, sprite, Xylofon"); w.get_by_role("button", name="Dazu").click(); w.locator("#list .name", has_text="Glutenfrei-Regal").wait_for(); assert len(items) == 5, items
         for x in ("Milch", "Eier", "Butter"): w.fill("#newFav", x); w.get_by_role("button", name="Merken", exact=True).click(); w.locator("#favs .name", has_text=x).wait_for()
         w.get_by_label("Butter mitnehmen").click(); assert "1 auf die Liste" in w.inner_text("#putFavs"); w.click("#putFavs"); w.locator("#list .name", has_text="Eier").wait_for()
+        # Anzahl: mehrere Klicks ergeben eine Änderung, bis auf eins zurück verschwindet die Zahl wieder
+        mi = next(i for i in items if i["summary"] == "2 x Milch"); m0 = len([1 for p, d in seen if "rename" in d]); plus = w.get_by_label("Milch: einer mehr", exact=True); plus.click(); plus.click()
+        assert w.locator("[aria-label='Anzahl Milch'] b").inner_text() == "4"; w.wait_for_timeout(1500); assert mi["summary"] == "4 x Milch" and len([1 for p, d in seen if "rename" in d]) == m0 + 1
+        shot(w, "18_anzahl")
+        for _ in range(3): w.get_by_label("Milch: einer weniger", exact=True).click()
+        assert w.get_by_label("Milch: einer weniger", exact=True).is_disabled(); w.wait_for_timeout(1500); assert mi["summary"] == "Milch"; plus.click(); w.wait_for_timeout(1500); assert mi["summary"] == "2 x Milch"
+        # Vorschläge: ab zwei Buchstaben, höchstens acht, Menge und frühere Artikel bleiben, Klick setzt auf die Liste
+        k = len(items); w.click("#names"); w.keyboard.type("m"); assert w.locator("#tips").is_hidden(); w.keyboard.type("i"); assert w.locator("#tips li").count() == 8 and "Milch" in w.locator("#tips li b").first.inner_text()
+        assert "schon auf der Liste" in w.locator("#tips li").first.inner_text(); shot(w, "19_vorschlag"); w.keyboard.press("Escape"); assert w.locator("#tips").is_hidden() and w.input_value("#names") == "mi"
+        w.fill("#names", ""); w.keyboard.type("Honig, 3 x kräuterb"); w.keyboard.press("Tab"); assert w.input_value("#names") == "Honig, 3 x Kräuterbutter" and w.locator("#tips").is_hidden() and len(items) == k
+        w.keyboard.press("Enter"); until(w, "document.querySelector('#names').value===''"); assert [i["summary"] for i in items[k:]] == ["Honig", "3 x Kräuterbutter"], items
+        w.keyboard.type("mozz"); w.keyboard.press("ArrowDown"); assert w.locator("#tips li[aria-selected=true]").count() == 1; w.keyboard.press("Enter"); until(w, "document.querySelector('#names').value===''"); assert items[-1]["summary"] == "Mozzarella"
+        w.keyboard.type("zahnp"); w.locator("#tips li").first.click(); until(w, "document.querySelector('#names').value===''"); assert items[-1]["summary"].startswith("Zahnp"), items
+        w.keyboard.type("xy"); w.click("h1"); assert w.locator("#tips").is_hidden(); w.fill("#names", "")
+        for i in items[k:]: w.get_by_label(i["summary"] + " löschen", exact=True).click(); w.get_by_label(i["summary"] + " löschen", exact=True).wait_for(state="detached")
+        assert len(items) == k
         w.get_by_label("Xylofon bearbeiten").click(); w.fill("#dName", "Triangel"); w.select_option("#dDept", "sonst"); w.locator("#detail button", has_text="Speichern").click(); w.locator("#list .name", has_text="Triangel").wait_for()
         w.get_by_label("Sprite erledigt").click(); w.get_by_role("button", name="Erledigte löschen").click(); w.get_by_role("button", name="Löschen", exact=True).click(); until(w, "!document.querySelector('#list').textContent.includes('Sprite')"); assert not any(i["summary"] == "Sprite" for i in items)
         w.get_by_label("Putenfleisch bearbeiten").click(); w.wait_for_timeout(4200); shot(w, "20_web"); w.locator("#detail button", has_text="Schließen").click()

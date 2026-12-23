@@ -278,7 +278,7 @@ hundefutter=521/6-13`;
   for (const line of ARTIKEL.trim().split('\n')) {
     const [w, z] = line.split('='), guess = z.endsWith('?'), [regal, meter = '', boden = ''] = z.replace('?', '').split('/');
     const at = z === '-' ? null : { regal: +regal, von: +meter.split('-')[0] || 0, bis: +(meter.split('-')[1] || meter) || 0, boden: +boden || 0, guess };
-    for (const t of w.split('|')) { const v = FOLD(t.replace('!', '')); TERMS.push({ v, w: v.split(' '), only: t.endsWith('!'), at }); }
+    for (const t of w.split('|')) { const v = FOLD(t.replace('!', '')); TERMS.push({ v, n: t.replace('!', ''), w: v.split(' '), only: t.endsWith('!'), at }); }
   }
   /** Tippfehler: Vertauschte, fehlende oder falsche Buchstaben. */
   function near(a, b) {

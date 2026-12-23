@@ -6,7 +6,7 @@
 <main id="shop">
 <section id="colFav" aria-labelledby="hFav"><h2 id="hFav">Was wir immer holen</h2><div id="favs"></div></section>
 <section id="colList" aria-labelledby="hList"><h2 id="hList">Einkaufsliste</h2>
-<form id="add"><input id="names" list="known" autocomplete="off" maxlength="2000" aria-label="Artikel hinzufügen" placeholder="Artikel hinzufügen, mehrere mit Komma"><button>Dazu</button></form><datalist id="known"></datalist><div id="list"></div></section>
+<form id="add"><div id="addBox"><input id="names" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tips" autocomplete="off" autocapitalize="sentences" maxlength="2000" aria-label="Artikel hinzufügen" placeholder="Artikel hinzufügen, mehrere mit Komma"><ul id="tips" role="listbox" aria-label="Vorschläge" hidden></ul></div><button>Dazu</button></form><div id="list"></div></section>
 <section id="colPlan" aria-labelledby="hPlan"><h2 id="hPlan">Weg durch den Markt</h2><div id="plan"></div><div id="detail"></div></section>
 </main>
 <main id="edit" hidden>
@@ -15,5 +15,5 @@
 </main>
 <input type="file" id="pick" accept="image/*" hidden>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script src="logic.js"></script><script src="globus.js"></script><script src="sortiment.js"></script><script src="planbild.js"></script><script src="sync.js"></script><script src="web.js"></script><script src="editor.js"></script>
+<script src="logic.js"></script><script src="globus.js"></script><script src="sortiment.js"></script><script src="planbild.js"></script><script src="sync.js"></script><script src="vorschlag.js"></script><script src="web.js"></script><script src="editor.js"></script>
 </body></html>

@@ -137,7 +137,7 @@ const api = {
     return { url: ha.url, ready: true, entity: ha.entity, lists };
   }
 };
-const STATIC = { '/': ['web/index.html', 'text/html'], '/web.js': ['web/web.js', 'text/javascript'], '/editor.js': ['web/editor.js', 'text/javascript'], '/web.css': ['web/web.css', 'text/css'] };
+const STATIC = { '/': ['web/index.html', 'text/html'], '/web.js': ['web/web.js', 'text/javascript'], '/editor.js': ['web/editor.js', 'text/javascript'], '/vorschlag.js': ['web/vorschlag.js', 'text/javascript'], '/web.css': ['web/web.css', 'text/css'] };
 for (const n of ['logic.js', 'globus.js', 'sortiment.js', 'sync.js', 'planbild.js']) STATIC['/' + n] = [path.join(SHARED, n), 'text/javascript'];
 STATIC['/plan.svg'] = [path.join(SHARED, 'plan.svg'), 'image/svg+xml'];
 

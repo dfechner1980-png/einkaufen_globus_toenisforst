@@ -64,7 +64,7 @@ jobs:
           docker run -d --name probe -p 8098:8098 -v "$RUNNER_TEMP/data:/data" "$IMAGE:latest"
           sleep 3; docker logs probe
           curl -fsS http://127.0.0.1:8098/api/hello | tee eins; echo
-          for p in / /web.js /web.css /logic.js /globus.js /sortiment.js /sync.js /planbild.js /editor.js /plan.svg /api/plan; do curl -fsS -o /dev/null "http://127.0.0.1:8098$p"; done
+          for p in / /web.js /vorschlag.js /web.css /logic.js /globus.js /sortiment.js /sync.js /planbild.js /editor.js /plan.svg /api/plan; do curl -fsS -o /dev/null "http://127.0.0.1:8098$p"; done
           test "$(docker exec probe stat -c %u /proc/1)" = 99
           test "$(stat -c %u "$RUNNER_TEMP/data/planung.json")" = 99
           docker restart probe; sleep 3

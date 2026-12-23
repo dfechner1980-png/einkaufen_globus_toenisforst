@@ -68,6 +68,8 @@ Unraid-Vorlage: `unraid/einkauf-planung.xml`, gehört nach `/boot/config/plugins
 
 - Die Liste liest und ändert die Web-App direkt in Home Assistant. Adresse und Token stehen in `/data/zugang.json` und werden nie an den Browser ausgeliefert.
 - Favoriten, Fundorte, Regalkarte und Fotos gleicht das Handy im WLAN zu Hause ab. Bei jedem Eintrag gewinnt die neuere Änderung.
+- Beim Hinzufügen schlägt sie Artikel vor: Favoriten, die Liste, selbst Eingeordnetes und das Sortiment (`vorschlag.js`), ab zwei Buchstaben und höchstens acht. Antippen oder Pfeiltaste und Enter setzt auf die Liste, Tab übernimmt nur den Namen.
+- Mit − und + steht die Anzahl vorne im Namen („2 x Milch“), damit Google Notizen, Handy und Uhr sie auch zeigen.
 - Unter „Marktplan“ lassen sich Regale verschieben, Inhalte eintragen und Fotos hinterlegen. Der Plan wird aus der Regalkarte gezeichnet (`planbild.js`), `plan.svg` enthält nur das Gebäude.
 - Web-App und Handy-App müssen beide ab Version 1.5 sein, sonst verweigern sie den Abgleich, damit keine Angaben verloren gehen.
 - Vor der ersten Änderung am Tag entsteht eine Sicherung, sieben bleiben liegen.
