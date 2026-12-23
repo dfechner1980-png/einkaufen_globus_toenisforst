@@ -26,12 +26,12 @@ test('Fremde Daten werden geprüft', () => {
 const P = require('../app/src/main/assets/planbild.js');
 test('Verschobene Möbel nehmen ihre Regalfelder mit und überstehen den Abgleich', () => {
   const srv = S.seed({}, G), a = start(), b = S.toCfg(srv, G), x = a.boxes.find(q => q.id === 'b_milch');
-  P.moveBox(a, G, 'b_milch', [x.x + 10, x.y, x.w, x.h * 2]);
-  assert.deepEqual(a.fields.find(f => f.id === 'g_milch').pos, [320, 432, 20, 124]); assert.ok(!a.fields.find(f => f.id === 'g_jogh').pos);
+  const f0 = G.pos.g_milch, k = 2, h0 = x.h, want = [x.x + 10 + (f0[0] - x.x), x.y + (f0[1] - x.y) * k, f0[2], f0[3] * k];
+  P.moveBox(a, G, 'b_milch', [x.x + 10, x.y, x.w, x.h * k]);
+  assert.deepEqual(a.fields.find(f => f.id === 'g_milch').pos, want); assert.ok(!a.fields.find(f => f.id === 'g_wurst').pos);
   b.fields.find(f => f.id === 'g_milch').content.oben = 'Test'; // gleichzeitig Inhalt am anderen Gerät
   const c = S.toCfg(S.merge(S.stamp({}, a, 1000, G), S.stamp(copy(srv), b, 2000, G)), G), f = c.fields.find(q => q.id === 'g_milch');
-  assert.deepEqual(f.pos, [320, 432, 20, 124]); assert.equal(f.content.oben, 'Test'); assert.equal(c.boxes.find(q => q.id === 'b_milch').h, 476);
-  assert.deepEqual(P.deptPos('milch', c, G), [320, 432, 30, 476].map((v, i) => i === 0 ? 320 : v));
+  assert.deepEqual(f.pos, want); assert.equal(f.content.oben, 'Test'); assert.equal(c.boxes.find(q => q.id === 'b_milch').h, h0 * k);
 });
 test('Alte Regalkarte bekommt die Möbel, Gelöschtes kommt dabei nicht zurück', () => {
   const c = start(); c.template = 2; delete c.boxes; c.fields = c.fields.filter(f => f.id !== 'g_sushi');

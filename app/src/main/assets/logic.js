@@ -299,6 +299,12 @@
       }
     }
     if (cfg.template < 6) for (const b of cfg.boxes || []) if (b.id === 'b_aktion' && b.sub === 'genauer Aufbau offen') { b.name = 'Käsetheke'; b.sub = 'mit Aktionskörben'; }
+    // Ab Version 7 stimmt der Grundriss mit dem Rettungsplan überein: Vorlagen-Möbel und -Felder bekommen die neue Lage.
+    if (cfg.template < 7) {
+      const ids = new Set(tpl.boxes.map(b => b.id)), alt = new Map((cfg.boxes || []).map(b => [b.id, b]));
+      cfg.boxes = [...tpl.boxes.map(b => ({ ...JSON.parse(JSON.stringify(b)), ...(alt.has(b.id) ? { name: alt.get(b.id).name, sub: alt.get(b.id).sub, kind: alt.get(b.id).kind } : {}) })), ...(cfg.boxes || []).filter(b => !ids.has(b.id))];
+      for (const f of cfg.fields) if (tpl.pos[f.id]) delete f.pos;
+    }
     cfg.template = tpl.version;
     return true;
   }
